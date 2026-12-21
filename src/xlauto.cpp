@@ -22,7 +22,8 @@ xlAutoOpen(void)
 {
 	XLL_TRACE;
 	try {
-		addin = std::filesystem::path(StrView(Excel(xlGetName))).stem().wstring();
+		addin = std::filesystem::path(
+			StrView(Excel(xlGetName))).stem().wstring();
 
 		ensure(Auto<Open>::Call());
 		ensure(Auto<Register>::Call());

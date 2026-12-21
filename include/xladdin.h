@@ -10,12 +10,10 @@ namespace xll {
 		OPER type, name, help, init;
 
 		template<is_char_t T>
-			requires std::is_same<T, wchar_t>::value || std::is_same<T, char>::value
 		Arg(const wchar_t* type, const T* name, const T* help)
 			: type(type), name(name), help(help), init(OPER())
 		{}
 		template<is_char_t T, class U>
-			requires std::is_same<T, wchar_t>::value || std::is_same<T, char>::value
 		Arg(const wchar_t* type, const T* name, const T* help, U init)
 			: type(type), name(name), help(help), init(init)
 		{}
@@ -34,7 +32,7 @@ X(category,      xltypeStr|xltypeNum, "Category of the function in the Function 
 X(shortcutText,  xltypeStr, "A one-character, case-sensitive string that specifies the control key assigned to this command.") \
 X(helpTopic,     xltypeStr, "URL of the Help topic for the function.") \
 X(functionHelp,  xltypeStr, "Telp text for the function.") \
-X(argumentHelp[30],  xltypeMulti, "Help text for each argument.") \
+X(argumentHelp[30], xltypeMulti, "Help text for each argument.") \
 X(argumentType,  xltypeMulti, "Type of each argument.") \
 X(argumentName,  xltypeMulti, "Name of each argument.") \
 X(argumentInit,  xltypeMulti, "Default value of each argument.") \

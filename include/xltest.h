@@ -113,7 +113,7 @@ namespace xll {
 			ensure(m(0, 1) == L"str");
 			ensure(m(1, 0) == true);
 			ensure(m(1, 1) == 4)
-				/*
+
 			m.resize(2, 3);
 			ensure(rows(m) == 2 && columns(m) == 3);
 			ensure(m(0, 0) == 1.23);
@@ -122,8 +122,20 @@ namespace xll {
 			ensure(m(1, 1) == 4);
 			ensure(m(0, 2) == Nil);
 			ensure(m(1, 2) == Nil);
-			*/
+
 		}
+		{
+			OPER m(1, 1);
+			ensure(rows(m) == 1 && columns(m) == 1);
+			ensure(m[0] == Nil);
+			ensure(m(0, 0) == Nil);
+			m[0] = m;
+			ensure(rows(m) == 1 && columns(m) == 1);
+			ensure(m(0, 0) == Nil);
+			m(0, 0) = m;
+			ensure(m(0, 0) == Nil);
+		}
+
 		return TRUE;
 	}
 	inline int test_OPER_storage()

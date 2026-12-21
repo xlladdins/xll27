@@ -60,6 +60,9 @@
     <ClInclude Include="include\fms_error.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="include\uf8_to_mbcs.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <None Include="README.md" />
