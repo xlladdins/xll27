@@ -1,6 +1,7 @@
 # xll27
 
-TODO: Create VSIX template.
+I like writing things I understand and enjoy sharing things with my clients to help them make money by turning mathematics
+into software they find useful
 
 A modern C++ library using the ancient 
 [Excel C API](https://learn.microsoft.com/en-us/office/client-developer/excel/developing-excel-xlls) 
@@ -96,5 +97,10 @@ or `xltype` fields directly on an owning `OPER`, because they describe its
 owned storage.
 
 ## Multiple Add-ins
+
+TODO: Create VSIX template.
+
+
+
 
 Multiple add-ins can be loaded into Excel at the same time. 
