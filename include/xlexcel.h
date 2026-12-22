@@ -30,6 +30,9 @@ namespace xll {
 #undef XLL_RET
 		return "xlret type unknown";
 	}
+#ifdef _DEBUG
+	static_assert(xlret_description(xlretSuccess) == "success");
+#endif // _DEBUG
 
 	// Add a layer of pointer indirection for the Excel12v function.
 	inline OPER Excelv(int fn, std::span<OPER> xs)

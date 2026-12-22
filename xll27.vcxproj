@@ -188,12 +188,14 @@
     <ClInclude Include="include\fms_error.h" />
     <ClInclude Include="include\uf8_to_mbcs.h" />
     <ClInclude Include="include\xladdin.h" />
+    <ClInclude Include="include\xlalert.h" />
     <ClInclude Include="include\xlargs.h" />
     <ClInclude Include="include\xlauto.h" />
     <ClInclude Include="include\xlbits.h" />
     <ClInclude Include="include\xlexport.h" />
     <ClInclude Include="include\xlon.h" />
     <ClInclude Include="include\xlref.h" />
+    <ClInclude Include="include\xlregister.h" />
     <ClInclude Include="include\xltest.h" />
     <ClInclude Include="include\fp.h">
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>

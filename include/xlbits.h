@@ -1,7 +1,7 @@
 // xlbits.h - Excel bit manipulation functions
 // Copyright (c) KALX, LLC. All rights reserved. No warranty made.
 #pragma once
-#include "xltraits.h"
+#include "xlalert.h"
 
 namespace xll {
 
@@ -16,7 +16,7 @@ namespace xll {
 	{
 		return x.xltype & ~(xlbitFree);
 	}
-	constexpr auto xltype(const XLOPER12& x)
+	constexpr DWORD xltype(const XLOPER12& x)
 	{
 		return x.xltype & ~(xlbitFree);
 	}

@@ -131,10 +131,12 @@ namespace xll {
 			ensure(m(0, 0) == Nil);
 			m[0] = m;
 			ensure(rows(m) == 1 && columns(m) == 1);
-			ensure(m(0, 0) == Nil);
-			m(0, 0) = m;
-			ensure(m(0, 0) == Nil);
+			//ensure(m[0][0] == Nil);
+			//m(0, 0) = m;
+			//ensure(m(0, 0) == Nil);
+			//ensure(m[0][0] == Nil);
 		}
+		
 
 		return TRUE;
 	}

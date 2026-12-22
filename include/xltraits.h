@@ -3,25 +3,16 @@
 
 // Top level include.
 #pragma once
+#include <concepts>
+#include <stdexcept>
+#include <type_traits>
 #define NOMINMAX
 #define WINDOWS_LEAN_AND_MEAN                   
 #include <Windows.h>
 #include "XLCALL.H"	
-#include <concepts>
-#include <stdexcept>
-#include <type_traits>
 #include "fms_error.h"
 
 #define ensure(x) if (!(x)) { throw fms::error(#x); }
-
-// TODO: use Cancel to turn off errors.
-// XLL_ERROR(Str(OPER))
-inline int XLL_ERROR(LPCSTR msg, LPCSTR title = "XLL Error") {
-	return MessageBoxA(NULL, msg, title, MB_OK);
-}
-inline int XLL_ERROR(LPCWSTR msg, LPCWSTR title = L"XLL Error") {
-	return MessageBoxW(NULL, msg, title, MB_OK);
-}
 
 namespace xll {
 

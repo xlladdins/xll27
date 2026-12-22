@@ -1,11 +1,9 @@
 # xll27
 
-I like writing things I understand and enjoy helping clients that can benefit
-from turning mathematics into software they find useful
-
-Here is my latest endvour on a modern C++ library using the ancient 
+Here is my latest version of a modern C++ library using the ancient 
 [Excel C API](https://learn.microsoft.com/en-us/office/client-developer/excel/developing-excel-xlls) 
 that makes it easy to call C, C++, and Fortran from Excel.
+See [xll24](https://github.com/xlladdins/xll24) for the previous version.
 
 One reason for the popularity of Python is that Guido von Rossom made
 it possible to call C from Python. His prior work at CWI on 

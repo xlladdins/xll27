@@ -21,8 +21,7 @@ namespace fms {
 		//[func: <func>]
 		// mesg: <mesg>
 		error(std::string_view mesg, const std::source_location& loc = std::source_location::current())
-			: message{ std::format(
-				"file: {}\nline: {}", 
+			: message{ std::format("file: {}\nline: {}", 
 				loc.file_name(), loc.line()) }
 		{
 			if (loc.function_name()) {

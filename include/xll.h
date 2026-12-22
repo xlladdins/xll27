@@ -5,7 +5,6 @@
 #include <vector>
 #include "xladdin.h"
 #include "xlexport.h"
-#include "xlauto.h"
 
 namespace xll {
 
