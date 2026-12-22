@@ -10,6 +10,6 @@
     <LocalDebuggerCommand>$(registry:HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\excel.exe)</LocalDebuggerCommand>
     <LocalDebuggerCommandArguments>"$(TargetPath)" /p "$(ProjectDir)"</LocalDebuggerCommandArguments>
     <DebuggerFlavor>WindowsLocalDebugger</DebuggerFlavor>
-    <LocalDebuggerCommandArgumentsHistory>"C:\Users\kal\source\repos\xlladdins\xll27\x64\Release\xll27.xll" /p "C:\Users\kal\source\repos\xlladdins\xll27\"|</LocalDebuggerCommandArgumentsHistory>
+    <LocalDebuggerCommandArgumentsHistory>"C:\Users\kal\source\repos\xlladdins\xll27\x64\Release\xll27.xll" /p "C:\Users\kal\source\repos\xlladdins\xll27\"|"C:\Users\kal\source\repos\xlladdins\xll27\x64\Release\xll.lib" /p "C:\Users\kal\source\repos\xlladdins\xll27\"|</LocalDebuggerCommandArgumentsHistory>
   </PropertyGroup>
 </Project>

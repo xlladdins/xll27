@@ -31,11 +31,11 @@ namespace xll {
 	inline void procedure(OPER& p)
 	{
 		// Strip leading underscore from C function
-		if (p.val.str[1] == L'_') {
+		if (p.val.str[0] > 0 and p.val.str[1] == L'_') {
 			p = OPER(std::basic_string_view<XCHAR>(p.val.str + 2, p.val.str[0] - 1));
 		}
 		// Prepend question mark for C++ name mangling.
-		else if (p.val.str[0] > 0 && p.val.str[1] != L'?') {
+		else if (p.val.str[0] > 0 and p.val.str[1] != L'?') {
 			p = OPER(L"?").append(p);
 		}
 	}
