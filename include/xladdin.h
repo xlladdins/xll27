@@ -1,7 +1,7 @@
 // xladdin.h - Arguments for Excel function and macro registration.
 // Copyright (c) KALX, LLC. All rights reserved. No warranty made.
 #pragma once
-#include "xlauto.h"
+#include "xlon.h"
 #include "xlregister.h"
 
 namespace xll {

@@ -25,6 +25,8 @@ xlAutoOpen(void)
 		addin = std::filesystem::path(
 			StrView(Excel(xlGetName))).stem().wstring();
 
+		Excel(xlfSetName, OPER(L"_xll_addin"), OPER(addin));
+
 		ensure(Auto<Open>::Call());
 		ensure(Auto<Register>::Call());
 		ensure(Auto<OpenAfter>::Call());

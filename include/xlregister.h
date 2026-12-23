@@ -61,9 +61,10 @@ namespace xll {
 			XLL_WARNING(L"XlfRegister: xlGetName failed to return a name for the xll");
 		}
 		*/
+		//auto ret = Excel(xlcDefineName, pargs->functionText, pargs->moduleText, Missing, Missing, true);
+		//ret = ret;
 
-		XLOPER12 args = MultiView(1, pargs->size(), &(pargs->moduleText));
-		//Excel(xlfSetName, pargs->functionText, args, Missing, true);
+		XLOPER12 args = Multi12(1, pargs->size(), &(pargs->moduleText));
 
 		return Excelv(xlfRegister, args);
 	}

@@ -266,6 +266,12 @@ namespace xll {
 	{
 		return rows(x) * columns(x);
 	}
+	constexpr XLOPER12 Multi12(RW rows, COL columns, XLOPER12* lparray)
+	{
+		return XLOPER12{ .val{ .array{
+			.lparray = lparray, .rows = rows, .columns = columns } },
+			.xltype = xltypeMulti };
+	}
 
 	// Owns strings and actual XLOPER12 arrays through the pointers in its base.
 	class OPER : public XLOPER12 {
@@ -347,7 +353,8 @@ namespace xll {
 			}
 			return *this;
 		}
-		OPER(OPER&& o) noexcept : XLOPER12{ o }
+		OPER(OPER&& o) noexcept 
+			: XLOPER12{ o }
 		{
 			static_cast<XLOPER12&>(o) = Nil;
 		}
@@ -494,10 +501,11 @@ namespace xll {
 			if (o.type() == xltypeStr) {
 				return append(xll::StrView(o));
 			}
-			else {
+			else if (size(o) != 0) {
 				set_scalar(ErrValue);
 				return *this;
 			}
+			return *this;
 		}
 
 		// xltypeBool(4)
@@ -663,13 +671,6 @@ namespace xll {
 		return o;
 	}
 
-	// Non-owning Multi
-	constexpr XLOPER12 MultiView(RW rows, COL columns, XLOPER12* lparray)
-	{
-		return XLOPER12{ .val{ .array{
-			.lparray = lparray, .rows = rows, .columns = columns } },
-			.xltype = xltypeMulti };
-	}
 	/*
 	// Non-owning reference to the beginning (n > 0) or end (n < 0) of a Multi
 	constexpr XLOPER12 take(int n, const XLOPER12& x)

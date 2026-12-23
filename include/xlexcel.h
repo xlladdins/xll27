@@ -28,7 +28,7 @@ namespace xll {
 #define XLL_RET(a,b) if (ret == xlret##a) return std::string_view(b);
 		XLL_RET_TYPE(XLL_RET)
 #undef XLL_RET
-		return std::string_view("xlret type unknown");
+			return std::string_view("xlret type unknown");
 	}
 #ifdef _DEBUG
 	static_assert(xlret_description(xlretSuccess) == "success");
@@ -38,18 +38,27 @@ namespace xll {
 	inline OPER Excelv(int fn, const XLOPER12& xs)
 	{
 		struct _ : public XLOPER12 {
-			~_() {
+			_() : XLOPER12{ Nil } {}
+			~_()
+			{
 				if (!is_scalar(*this) && xll::size(*this) != 0) {
 					Excel12(xlFree, nullptr, 1, this);
 				}
 			}
 		} res;
 
-		std::vector<LPXLOPER12> pxs(size(xs));
-		for (size_t i = 0; i < size(xs); ++i) {
-			pxs[i] = xs.val.array.lparray + i;
+		int ret = xlretSuccess;
+		if (xltype(xs) != xltypeMulti) {
+			LPXLOPER12 pxs[1] = { const_cast<LPXLOPER12>(&xs) };
+			ret = ::Excel12v(fn, &res, 1, pxs);
 		}
-		int ret = ::Excel12v(fn, &res, size(xs), pxs.data());
+		else {
+			std::vector<LPXLOPER12> pxs(size(xs));
+			for (size_t i = 0; i < size(xs); ++i) {
+				pxs[i] = xs.val.array.lparray + i;
+			}
+			ret = ::Excel12v(fn, &res, size(xs), pxs.data());
+		}
 		if (ret != xlretSuccess) {
 			throw fms::error(xlret_description(ret));
 		}
@@ -64,7 +73,7 @@ namespace xll {
 		os.reserve(sizeof...(ts));
 		(os.emplace_back(std::forward<Ts>(ts)), ...);
 
-		return Excelv(fn, MultiView(1, static_cast<COL>(os.size()), os.data()));
+		return Excelv(fn, Multi12(1, static_cast<COL>(os.size()), os.data()));
 	}
 
 } // namespace xll
