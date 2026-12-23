@@ -63,9 +63,9 @@ namespace xll {
 		*/
 
 		XLOPER12 args = MultiView(1, pargs->size(), &(pargs->moduleText));
-		Excel(xlfSetName, pargs->functionText, args, Missing, true);
+		//Excel(xlfSetName, pargs->functionText, args, Missing, true);
 
-		return Excel(xlfRegister, args);
+		return Excelv(xlfRegister, args);
 	}
 
 } // namespace xll

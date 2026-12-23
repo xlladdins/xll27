@@ -23,61 +23,38 @@
 
 namespace xll {
 
-	constexpr const char* xlret_description(int ret) noexcept
+	constexpr std::string_view xlret_description(int ret) noexcept
 	{
-#define XLL_RET(a,b) if (ret == xlret##a) return b;
+#define XLL_RET(a,b) if (ret == xlret##a) return std::string_view(b);
 		XLL_RET_TYPE(XLL_RET)
 #undef XLL_RET
-		return "xlret type unknown";
+		return std::string_view("xlret type unknown");
 	}
 #ifdef _DEBUG
 	static_assert(xlret_description(xlretSuccess) == "success");
 #endif // _DEBUG
 
 	// Add a layer of pointer indirection for the Excel12v function.
-	inline OPER Excelv(int fn, std::span<OPER> xs)
+	inline OPER Excelv(int fn, const XLOPER12& xs)
 	{
-		OPER o;
-		XLOPER12 res;
+		struct _ : public XLOPER12 {
+			~_() {
+				if (!is_scalar(*this) && xll::size(*this) != 0) {
+					Excel12(xlFree, nullptr, 1, this);
+				}
+			}
+		} res;
 
-		std::vector<LPXLOPER12> pxs(xs.size());
-		for (size_t i = 0; i < xs.size(); ++i) {
-			pxs[i] = &xs[i];
+		std::vector<LPXLOPER12> pxs(size(xs));
+		for (size_t i = 0; i < size(xs); ++i) {
+			pxs[i] = xs.val.array.lparray + i;
 		}
-		int ret = ::Excel12v(fn, &res, static_cast<int>(pxs.size()), pxs.data());
+		int ret = ::Excel12v(fn, &res, size(xs), pxs.data());
 		if (ret != xlretSuccess) {
 			throw fms::error(xlret_description(ret));
 		}
 
-		try {
-			o = res; // might throw
-		}
-		catch (const std::exception&) {
-			if (!is_scalar(res) && xll::size(res) != 0) {
-				ret = Excel12(xlFree, nullptr, 1, &res);
-				if (ret != xlretSuccess) {
-					throw fms::error(xlret_description(ret));
-				}
-			}
-			throw;
-		}
-		catch (...) {
-			if (!is_scalar(res) && xll::size(res) != 0) {
-				ret = Excel12(xlFree, nullptr, 1, &res);
-				if (ret != xlretSuccess) {
-					throw fms::error(xlret_description(ret));
-				}
-			}
-			throw;
-		}
-		if (!is_scalar(res) && xll::size(res) != 0) {
-			ret = Excel12(xlFree, nullptr, 1, &res);
-			if (ret != xlretSuccess) {
-				throw fms::error(xlret_description(ret));
-			}
-		}
-
-		return o; // may be xltypeErr
+		return res; // may be xltypeErr
 	}
 
 	template<class... Ts>
@@ -87,7 +64,7 @@ namespace xll {
 		os.reserve(sizeof...(ts));
 		(os.emplace_back(std::forward<Ts>(ts)), ...);
 
-		return Excelv(fn, std::span<OPER, sizeof...(ts)>(os.data(), os.size()));
+		return Excelv(fn, MultiView(1, static_cast<COL>(os.size()), os.data()));
 	}
 
 } // namespace xll
