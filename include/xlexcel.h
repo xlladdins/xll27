@@ -37,16 +37,8 @@ namespace xll {
 	// Add a layer of pointer indirection for the Excel12v function.
 	inline OPER Excelv(int fn, const XLOPER12& xs)
 	{
-		struct _ : public XLOPER12 {
-			_() : XLOPER12{ Nil } {}
-			~_()
-			{
-				if (!is_scalar(*this) && xll::size(*this) != 0) {
-					Excel12(xlFree, nullptr, 1, this);
-				}
-			}
-		} res;
-
+		_XLOPER12 res;
+	
 		int ret = xlretSuccess;
 		if (xltype(xs) != xltypeMulti) {
 			LPXLOPER12 pxs[1] = { const_cast<LPXLOPER12>(&xs) };

@@ -12,7 +12,8 @@
 #include "XLCALL.H"	
 #include "fms_error.h"
 
-#define ensure(x) if (!(x)) { throw fms::error(#x); }
+//#define ensure(x) if (!(x)) { throw fms::error(#x); }
+#define ensure(x) if (!(x)) { DebugBreak(); throw fms::error(#x); }
 
 namespace xll {
 

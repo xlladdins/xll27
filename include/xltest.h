@@ -112,7 +112,7 @@ namespace xll {
 			ensure(m(0, 0) == 1.23);
 			ensure(m(0, 1) == L"str");
 			ensure(m(1, 0) == true);
-			ensure(m(1, 1) == 4)
+			ensure(m(1, 1) == 4);
 
 			m.resize(2, 3);
 			ensure(rows(m) == 2 && columns(m) == 3);
@@ -131,7 +131,10 @@ namespace xll {
 			ensure(m(0, 0) == Nil);
 			m[0] = m;
 			ensure(rows(m) == 1 && columns(m) == 1);
-			//ensure(m[0][0] == Nil);
+			ensure(m[0][0] == Nil);
+			ensure(m[0](0, 0) == Nil);
+			ensure(m(0, 0)[0] == Nil);
+			ensure(m(0, 0)(0, 0) == Nil);
 			//m(0, 0) = m;
 			//ensure(m(0, 0) == Nil);
 			//ensure(m[0][0] == Nil);
@@ -169,6 +172,15 @@ namespace xll {
 		ensure(xltype(nested) == xltypeMulti);
 		ensure(nested.val.array.lparray[0].val.w == 7);
 		ensure(StrView(nested.val.array.lparray[1]) == L"nested");
+		outer[0][1] = "changed";
+		ensure(outer[0][1] == "changed");
+		ensure(nested_copy[0][1] == "nested");
+		outer[0][0] = outer[0][1];
+		ensure(outer[0][0] == "changed");
+		const OPER& const_outer = outer;
+		ensure(const_outer[0][0] == "changed");
+		const auto nested_ref = outer[0];
+		ensure(nested_ref[1] == "changed");
 		OPER moved(std::move(nested_copy));
 		ensure(nested_copy == Nil);
 		ensure(xltype(moved.val.array.lparray[0]) == xltypeMulti);
@@ -258,15 +270,13 @@ namespace xll {
 			ensure(!(m2 != m));
 		}
 		{
-			/*
-			Multi m(1.23, L"str", true, Missing);
+			OPER m = Multi(1.23, L"str", true, Missing);
 			m.reshape(2, 2);
 			ensure(rows(m) == 2 && columns(m) == 2);
 			ensure(m(0, 0) == OPER(1.23));
 			ensure(m(0, 1) == OPER(L"str"));
 			ensure(m(1, 0) == OPER(true));
 			ensure(m(1, 1) == OPER(Missing));
-			*/
 		}
 
 		return TRUE;

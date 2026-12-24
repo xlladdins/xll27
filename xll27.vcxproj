@@ -194,6 +194,7 @@
     <ClInclude Include="include\xlauto.h" />
     <ClInclude Include="include\xlbits.h" />
     <ClInclude Include="include\xlexport.h" />
+    <ClInclude Include="include\xlhandle.h" />
     <ClInclude Include="include\xlon.h" />
     <ClInclude Include="include\xlref.h" />
     <ClInclude Include="include\xlregister.h" />

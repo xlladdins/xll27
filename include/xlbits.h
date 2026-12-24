@@ -27,6 +27,19 @@ namespace xll {
 		"xltype() failed for XLOPER12");
 #endif // _DEBUG
 
+	// Freed by Excel.
+	constexpr XLOPER12 XLFree(XLOPER12 x)
+	{
+		x.xltype &= ~(xlbitXLFree);
+		return x;
+	}	
+	// Freed by xlAutoFree12
+	constexpr XLOPER12 DllFree(XLOPER12 x)
+	{
+		x.xltype &= ~(xlbitFree);
+		return x;
+	}
+
 	// Types not involving allocation.
 	constexpr int xltypeScalar = xltypeNum | xltypeBool | xltypeErr
 		| xltypeMissing | xltypeNil | xltypeSRef | xltypeInt;

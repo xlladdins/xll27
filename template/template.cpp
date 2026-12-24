@@ -14,5 +14,5 @@ This is a template for creating Excel add-ins using the XLL interface.
 double WINAPI xll_template(double x)
 {
 #pragma XLLEXPORT
-	return x;
+	return 2*x;
 }

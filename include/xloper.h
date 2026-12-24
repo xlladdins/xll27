@@ -273,15 +273,26 @@ namespace xll {
 			.xltype = xltypeMulti };
 	}
 
+	// XLOPER12 wrapper that frees non-scalar types.
+	struct _XLOPER12 : public XLOPER12 {
+		_XLOPER12(const XLOPER12& x = Nil) 
+			: XLOPER12{ x }
+		{}
+		~_XLOPER12() noexcept
+		{
+			if (!is_scalar(*this)) {
+				Excel12(xlFree, nullptr, 1, this);
+			}
+		}
+	};
+
 	// Owns strings and actual XLOPER12 arrays through the pointers in its base.
 	class OPER : public XLOPER12 {
 		static size_t count(RW rows, COL columns)
 		{
 			ensure(rows >= 0 && columns >= 0);
-			const auto r = static_cast<size_t>(rows);
-			const auto c = static_cast<size_t>(columns);
-			ensure(c == 0 || r <= (std::numeric_limits<size_t>::max)() / c);
-			return r * c;
+
+			return static_cast<size_t>(rows) * static_cast<size_t>(columns);
 		}
 		// Delete Str and Multi arrays.
 		static void clear(XLOPER12& x) noexcept
@@ -366,6 +377,14 @@ namespace xll {
 		}
 		~OPER() {
 			clear(*this);
+		}
+
+		// Return for thread-safe functions
+		LPXLOPER12 DllFree() const
+		{
+			auto px = new OPER(*this);
+			px->xltype |= xlbitDLLFree;
+			return px;
 		}
 
 		OPER(const XLOPER12& x) : OPER()
@@ -539,6 +558,16 @@ namespace xll {
 			{
 				return OPER(*value) == other;
 			}
+			cref_t operator[](size_t index) const
+			{
+				ensure(xll::xltype(*value) == xltypeMulti && index < xll::size(*value));
+				return cref_t(value->val.array.lparray[index]);
+			}
+			cref_t operator()(RW row, COL col) const
+			{
+				ensure(xll::xltype(*value) == xltypeMulti && row >= 0 && col >= 0 && row < xll::rows(*value) && col < xll::columns(*value));
+				return (*this)[static_cast<size_t>(row) * static_cast<size_t>(xll::columns(*value)) + static_cast<size_t>(col)];
+			}
 		};
 		class ref_t : public cref_t {
 			XLOPER12* target() const noexcept
@@ -546,6 +575,7 @@ namespace xll {
 				return const_cast<XLOPER12*>(value);
 			}
 		public:
+			using cref_t::operator[];
 			explicit ref_t(XLOPER12& x) noexcept : cref_t(x) {}
 			ref_t& operator=(const ref_t& other)
 			{
@@ -558,6 +588,16 @@ namespace xll {
 				OPER copy(other);
 				replace(*target(), std::move(copy));
 				return *this;
+			}
+			ref_t operator[](size_t index)
+			{
+				ensure(xll::xltype(*value) == xltypeMulti && index < xll::size(*value));
+				return ref_t(value->val.array.lparray[index]);
+			}
+			ref_t operator()(RW row, COL col)
+			{
+				ensure(xll::xltype(*value) == xltypeMulti && row >= 0 && col >= 0 && row < xll::rows(*value) && col < xll::columns(*value));
+				return (*this)[static_cast<size_t>(row) * static_cast<size_t>(xll::columns(*value)) + static_cast<size_t>(col)];
 			}
 		};
 
@@ -664,7 +704,7 @@ namespace xll {
 	template<class T, class ...Ts>
 	inline OPER Multi(const T& t, const Ts&... ts)
 	{
-		OPER o(1, sizeof...(ts) + 1);
+		OPER o(1, 1 + sizeof...(ts));
 		o[0] = t;
 		size_t i = 1;
 		((o[i++] = ts), ...);

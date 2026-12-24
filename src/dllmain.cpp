@@ -13,6 +13,8 @@ BOOL APIENTRY DllMain(HMODULE, DWORD  dwReason, LPVOID)
 	case DLL_THREAD_DETACH:
 	case DLL_PROCESS_DETACH:
 		break;
+	default:
+		return FALSE;
 	}
 	return TRUE;
 }

@@ -8,6 +8,7 @@
 #include "xltest.h"
 
 #define XLL_TRACE
+//#define XLL_TRACE DebugBreak();
 
 using namespace xll;
 
@@ -22,10 +23,9 @@ xlAutoOpen(void)
 {
 	XLL_TRACE;
 	try {
+		// Get the add-in name without path or extension.
 		addin = std::filesystem::path(
 			StrView(Excel(xlGetName))).stem().wstring();
-
-		Excel(xlfSetName, OPER(L"_xll_addin"), OPER(addin));
 
 		ensure(Auto<Open>::Call());
 		ensure(Auto<Register>::Call());
@@ -122,6 +122,7 @@ xlAutoRemove(void)
 
 // https://learn.microsoft.com/en-us/office/client-developer/excel/xlautofree-xlautofree12
 // Called just after a worksheet function returns an XLOPER12 with xltype&xlbitDLLFree set.
+// Use OPER::DllFree() to set xlbitDLLFree on the returned new OPER*.
 extern "C" void __declspec(dllexport) WINAPI
 xlAutoFree12(LPXLOPER12 px)
 {
@@ -129,6 +130,7 @@ xlAutoFree12(LPXLOPER12 px)
 	if (px->xltype & xlbitDLLFree) {
 		px->xltype &= ~xlbitDLLFree;
 		static_cast<OPER*>(px)->~OPER();
+		delete px;
 	}
 }
 
