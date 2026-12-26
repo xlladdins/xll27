@@ -56,13 +56,6 @@ namespace xll {
 		pargs->moduleText = Excel(xlGetName);
 		procedure(pargs->procedure);
 		helpTopic(pargs->helpTopic);
-		/*
-		if (Excel(xlfMatch, Excel(xlfNames, OPER(), 2), 0).xltype() != xltypeNum) {
-			XLL_WARNING(L"XlfRegister: xlGetName failed to return a name for the xll");
-		}
-		*/
-		//auto ret = Excel(xlcDefineName, pargs->functionText, pargs->moduleText, Missing, Missing, true);
-		//ret = ret;
 
 		XLOPER12 args = Multi12(1, pargs->size(), &(pargs->moduleText));
 

@@ -8,6 +8,11 @@ namespace xll {
 	{
 		{
 			XLOPER12 x = Num(1.23);
+			XLOPER12 x2{ x };
+			ensure(x == x2);
+			x = x2;
+			ensure(!(x != x2));
+
 			ensure(xltype(x) == xltypeNum);
 			ensure(x.val.num == 1.23);
 			ensure(Num(x) == 1.23);
@@ -52,6 +57,14 @@ namespace xll {
 	{
 		{	// Bool(bool)
 			XLOPER12 x = Bool(true);
+			XLOPER12 x2{ x };
+			ensure(x == x2);
+			x = x2;
+			ensure(!(x != x2));
+
+			ensure(xltype(x) == xltypeBool);
+			ensure(Bool(x) == true);
+			ensure(x.val.xbool == 1);	
 			ensure(xltype(x) == xltypeBool);
 			ensure(Bool(x) == true);
 			ensure(x.val.xbool == 1);

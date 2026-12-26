@@ -41,15 +41,15 @@ namespace xll {
 #undef XLL_ARG4
 
 #define XLL_ARG12(a,b,c,d) constexpr const wchar_t* XLL_##a = XLL_L(c);
-	XLL_ARG_TYPE(XLL_ARG12)
+		XLL_ARG_TYPE(XLL_ARG12)
 #undef XLL_ARG12
 
-	constexpr std::wstring_view xll_arg_description(std::wstring_view arg) noexcept
+		constexpr std::wstring_view xll_arg_description(std::wstring_view arg) noexcept
 	{
 #define XLL_ARG(a,b,c,d) if (arg == XLL_L(b) || arg == XLL_L(c)) return XLL_L(d);
 		XLL_ARG_TYPE(XLL_ARG)
 #undef XLL_ARG
-		return L"unknown argument type";
+			return L"unknown argument type";
 	}
 #undef XLL_L
 #ifdef _DEBUG
@@ -87,9 +87,9 @@ X(shortcutText,  xltypeStr, "A one-character, case-sensitive string that specifi
 X(helpTopic,     xltypeStr, "URL of the Help topic for the function.") \
 X(functionHelp,  xltypeStr, "Telp text for the function.") \
 X(argumentHelp[30], xltypeMulti, "Help text for each argument.") \
-X(argumentType,  xltypeMulti, "Type of each argument.") \
-X(argumentName,  xltypeMulti, "Name of each argument.") \
-X(argumentInit,  xltypeMulti, "Default value of each argument.") \
+X(argumentType[30], xltypeMulti, "Type of each argument.") \
+X(argumentName[30], xltypeMulti, "Name of each argument.") \
+X(argumentInit[30], xltypeMulti, "Default value of each argument.") \
 X(seeAlso,       xltypeMulti, "Names of functions that are related to this function.") \
 X(documentation, xltypeStr,  "Documentation for the function.") \
 
@@ -100,7 +100,7 @@ X(documentation, xltypeStr,  "Documentation for the function.") \
 
 		constexpr INT32 size() const
 		{
-			return sizeof(Args) / sizeof(OPER);
+			return offsetof(Args, argumentType) / sizeof(OPER);
 		}
 
 		bool Hidden() const
@@ -197,13 +197,16 @@ X(documentation, xltypeStr,  "Documentation for the function.") \
 		Function& operator=(const Function&) = default;
 		Function& operator=(Function&&) noexcept = default;
 		~Function() = default;
-		
+
 		Function& Arguments(const std::initializer_list<Arg>& args)
 		{
+			ensure(args.size() < 30);
+			int i = 0;
 			OPER comma(L"");
 			for (const auto& arg : args) {
 				typeText.append(arg.type);
 				argumentText.append(comma.append(arg.name));
+				argumentHelp[i++] = arg.help;
 				/*
 				argumentHelp.append(arg.help);
 				argumentType.append(arg.type);
@@ -215,7 +218,7 @@ X(documentation, xltypeStr,  "Documentation for the function.") \
 
 			return *this;
 		}
-		
+
 		template<is_char_t T>
 		Function& Category(const T* category_)
 		{
@@ -237,38 +240,36 @@ X(documentation, xltypeStr,  "Documentation for the function.") \
 
 			return *this;
 		}
-		/*
-	Function& Uncalced()
-	{
-		typeText &= OPER(XLL_UNCALCED);
+		Function& Uncalced()
+		{
+			typeText.append(XLL_UNCALCED);
 
-		return *this;
-	}
-	Function& Volatile()
-	{
-		typeText &= OPER(XLL_VOLATILE);
+			return *this;
+		}
+		Function& Volatile()
+		{
+			typeText.append(XLL_VOLATILE);
 
-		return *this;
-	}
-	Function& ThreadSafe()
-	{
-		typeText &= OPER(XLL_THREAD_SAFE);
+			return *this;
+		}
+		Function& ThreadSafe()
+		{
+			typeText.append(XLL_THREAD_SAFE);
 
-		return *this;
-	}
-	Function& Asynchronous()
-	{
-		typeText &= OPER(XLL_ASYNCHRONOUS);
+			return *this;
+		}
+		Function& Asynchronous()
+		{
+			typeText.append(XLL_ASYNCHRONOUS);
 
-		return *this;
-	}
-	Function& Hide()
-	{
-		macroType = OPER(0);
+			return *this;
+		}
+		Function& Hide()
+		{
+			macroType = OPER(0);
 
-		return *this;
-	}
-	*/
+			return *this;
+		}
 	};
 
 

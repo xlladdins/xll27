@@ -31,7 +31,7 @@ namespace xll {
 		constexpr Ref(const XLREF12& ref) noexcept
 			: XLREF12(ref)
 		{}
-		constexpr Ref(RW first, COL last, RW width, COL height) noexcept
+		constexpr Ref(RW first, COL last, RW width = 1, COL height = 1) noexcept
 			: XLREF12{ .rwFirst = first, .rwLast = first + width - 1, .colFirst = last, .colLast = last + height - 1 }
 		{}
 		constexpr Ref& translate(RW rows, COL cols)
@@ -43,11 +43,16 @@ namespace xll {
 			return *this;
 		}
 	};
+	constexpr Ref translate(const Ref& ref, RW x, RW y)
+	{
+		return Ref(ref).translate(x, y);
+	}
 #ifdef _DEBUG
 	static_assert(Ref(XLREF12{ .rwFirst = 1, .rwLast = 2, .colFirst = 3, .colLast = 4 }) == Ref(1, 3, 2, 2),
 		"Ref constructor failed");
 	static_assert(XLREF12{ .rwFirst = 1, .rwLast = 2, .colFirst = 3, .colLast = 4 } == Ref(1, 3, 2, 2),
 		"Ref constructor failed");
+	static_assert(translate(Ref(1, 2), 3, 4) == Ref(1, 2).translate(3, 4), "Ref translate failed");
 #endif // _DEBUG
 
 	// Promote XLREF12 to XLOPER12.
@@ -55,10 +60,14 @@ namespace xll {
 	{
 		return XLOPER12{ .val{ .sref = { .ref = ref } }, .xltype = xltypeSRef };
 	}
+	// Extract sref from XLOPER12.
 	constexpr XLREF12 SRef(const XLOPER12& x)
 	{
 		// ensure(xltype(x) == xltypeSRef);
 		return x.val.sref.ref;
 	}
+#ifdef _DEBUG
+	static_assert(SRef(SRef(Ref(1, 2))) == Ref(1, 2), "SRef failed");
+#endif // _DEBUG
 
 } // namespace xll

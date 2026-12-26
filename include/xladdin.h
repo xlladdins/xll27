@@ -4,6 +4,12 @@
 #include "xlon.h"
 #include "xlregister.h"
 
+// Function returning a constant value.
+#define XLL_CONST(type, name, value, help, category, topic) \
+const xll::AddIn xai_ ## name (xll::Function(XLL_##type, "_xll_" #name, #name) \
+.Arguments({}).FunctionHelp(help).Category(category).HelpTopic(topic)); \
+extern "C" __declspec(dllexport) type WINAPI xll_ ## name () { return value; }
+
 namespace xll {
 
 	// Create add-in to be registered with Excel.
@@ -73,7 +79,6 @@ namespace xll {
 		}
 		AddIn(const AddIn&) = delete;
 		AddIn& operator=(const AddIn&) = delete;
-		~AddIn()
-		{}
+		~AddIn() = default;
 	};
 } // namespace xll

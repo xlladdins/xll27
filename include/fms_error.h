@@ -10,6 +10,11 @@
 #include <string>
 #include <string_view>
 
+//#define DEBUG_BREAK DebugBreak();
+#define DEBUG_BREAK
+// Like `assert()` but throws an exception instead of aborting the program.
+#define ensure(x) if (!(x)) { DEBUG_BREAK throw fms::error(#x); }
+
 namespace fms {
 
 	// Exception based on location and source.

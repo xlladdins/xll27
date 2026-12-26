@@ -225,6 +225,8 @@
   <ItemGroup>
     <ClCompile Include="src\debug.cpp" />
     <ClCompile Include="src\dllmain.cpp" />
+    <ClCompile Include="src\utility\alert_level.cpp" />
+    <ClCompile Include="src\utility\eval.cpp" />
     <ClCompile Include="src\xlauto.cpp" />
     <ClCompile Include="src\XLCALL.cpp" />
   </ItemGroup>
