@@ -72,6 +72,7 @@ namespace xll {
 		return XLOPER12{ .val{ .sref = { .ref = ref } }, .xltype = xltypeSRef };
 	}
 	// Extract sref from XLOPER12.
+	constexpr XLREF12 Ref(const XLOPER12& x)
 	{
 		// ensure(xltype(x) == xltypeSRef);
 		return x.val.sref.ref;
