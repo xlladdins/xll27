@@ -196,8 +196,8 @@
     <ClInclude Include="include\xlexport.h" />
     <ClInclude Include="include\xlhandle.h" />
     <ClInclude Include="include\xlon.h" />
-    <ClInclude Include="include\xlref.h" />
     <ClInclude Include="include\xlregister.h" />
+    <ClInclude Include="include\xlsref.h" />
     <ClInclude Include="include\xltest.h" />
     <ClInclude Include="include\fp.h">
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
