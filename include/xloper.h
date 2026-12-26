@@ -15,6 +15,40 @@
 namespace xll {
 
 	// An OPER corresponds to a cell, a range of cells, or reference to a range.
+
+	constexpr RW rows(const XLOPER& x)
+	{
+		switch (xltype(x)) {
+		case xltypeNil:
+		case xltypeMissing:
+			return 0;
+		case xltypeMulti:
+			return x.val.array.rows;
+		case xltypeSRef:
+			return rows(x.val.sref.ref);
+		default:
+			return 1;
+		}
+	}
+	constexpr COL columns(const XLOPER& x)
+	{
+		switch (xltype(x)) {
+		case xltypeNil:
+		case xltypeMissing:
+			return 0;
+		case xltypeMulti:
+			return x.val.array.columns;
+		case xltypeSRef:
+			return columns(x.val.sref.ref);
+		default:
+			return 1;
+		}
+	}
+	constexpr auto size(const XLOPER& x)
+	{
+		return rows(x) * columns(x);
+	}
+
 	constexpr RW rows(const XLOPER12& x)
 	{
 		switch (xltype(x)) {
@@ -204,62 +238,6 @@ namespace xll {
 	// xltypeSRef(0x400)
 	//
 
-	constexpr bool operator==(const XLREF12& lhs, const XLREF12& rhs)
-	{
-		return lhs.rwFirst == rhs.rwFirst && lhs.rwLast == rhs.rwLast
-			&& lhs.colFirst == rhs.colFirst && lhs.colLast == rhs.colLast;
-	}
-
-	constexpr RW rows(const XLREF12& ref)
-	{
-		return ref.rwLast - ref.rwFirst + 1;
-	}
-	constexpr COL columns(const XLREF12& ref)
-	{
-		return ref.colLast - ref.colFirst + 1;
-	}
-	constexpr auto size(const XLREF12& ref)
-	{
-		return rows(ref) * columns(ref);
-	}
-
-	// A simple reference type for working with Excel references.
-	struct SRef : public XLREF12 {
-		constexpr SRef(const XLREF12& ref) noexcept
-			: XLREF12(ref)
-		{}
-		constexpr SRef(RW first, COL last, RW width = 1, COL height = 1) noexcept
-			: XLREF12{ .rwFirst = first, .rwLast = first + width - 1, .colFirst = last, .colLast = last + height - 1 }
-		{}
-		constexpr SRef& translate(RW rows, COL cols)
-		{
-			rwFirst += rows;
-			rwLast += rows;
-			colFirst += cols;
-			colLast += cols;
-			return *this;
-		}
-	};
-	constexpr SRef translate(const SRef& ref, RW x, RW y)
-	{
-		return SRef(ref).translate(x, y);
-	}
-
-	// Promote XLREF12 to XLOPER12.
-	constexpr XLOPER12 SRef(const XLREF12& ref)
-	{
-		return XLOPER12{ .val{ .sref = { .ref = ref } }, .xltype = xltypeSRef };
-	}
-	// Extract sref from XLOPER12.
-	constexpr XLREF12 SRef(const XLOPER12& x)
-	{
-		// ensure(xltype(x) == xltypeSRef);
-		return x.val.sref.ref;
-	}
-#ifdef _DEBUG
-	static_assert(SRef(SRef(SRef(1, 2))) == SRef(1, 2), "SRef failed");
-#endif // _DEBUG
-
 	//
 	// xltypeInt(0x800)
 	//
@@ -317,7 +295,7 @@ namespace xll {
 		case xltypeNil:
 			return true;
 		case xltypeSRef:
-			return SRef(x) == SRef(y);
+			return Ref(x) == Ref(y);
 		case xltypeInt:
 			return Int(x) == Int(y);
 		default:

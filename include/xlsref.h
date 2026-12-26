@@ -6,10 +6,28 @@
 
 namespace xll {
 
+	constexpr bool operator==(const XLREF& lhs, const XLREF& rhs)
+	{
+		return lhs.rwFirst == rhs.rwFirst && lhs.rwLast == rhs.rwLast
+			&& lhs.colFirst == rhs.colFirst && lhs.colLast == rhs.colLast;
+	}
 	constexpr bool operator==(const XLREF12& lhs, const XLREF12& rhs)
 	{
 		return lhs.rwFirst == rhs.rwFirst && lhs.rwLast == rhs.rwLast
 			&& lhs.colFirst == rhs.colFirst && lhs.colLast == rhs.colLast;
+	}
+
+	constexpr RW rows(const XLREF& ref)
+	{
+		return ref.rwLast - ref.rwFirst + 1;
+	}
+	constexpr COL columns(const XLREF& ref)
+	{
+		return ref.colLast - ref.colFirst + 1;
+	}
+	constexpr auto size(const XLREF& ref)
+	{
+		return rows(ref) * columns(ref);
 	}
 
 	constexpr RW rows(const XLREF12& ref)
@@ -49,12 +67,12 @@ namespace xll {
 	}
 
 	// Promote XLREF12 to XLOPER12.
-	constexpr XLOPER12 SRef(const XLREF12& ref)
+	constexpr XLOPER12 Ref(const XLREF12& ref)
 	{
 		return XLOPER12{ .val{ .sref = { .ref = ref } }, .xltype = xltypeSRef };
 	}
 	// Extract sref from XLOPER12.
-	constexpr XLREF12 SRef(const XLOPER12& x)
+	constexpr XLREF12 Ref(const XLOPER12& x)
 	{
 		// ensure(xltype(x) == xltypeSRef);
 		return x.val.sref.ref;
@@ -65,7 +83,7 @@ namespace xll {
 	static_assert(XLREF12{ .rwFirst = 1, .rwLast = 2, .colFirst = 3, .colLast = 4 } == SRef(1, 3, 2, 2),
 		"Ref constructor failed");
 	static_assert(translate(SRef(1, 2), 3, 4) == SRef(1, 2).translate(3, 4), "Ref translate failed");
-	static_assert(SRef(SRef(SRef(1, 2))) == SRef(1, 2), "SRef failed");
+	static_assert(Ref(Ref(SRef(1, 2))) == SRef(1, 2), "SRef failed");
 #endif // _DEBUG
 
 } // namespace xll
