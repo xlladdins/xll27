@@ -52,7 +52,7 @@ namespace xll {
 #define XLL_ARG(a,b,c,d) if (type == XLL_L(b) || type == XLL_L(c)) return XLL_L(d);
 		XLL_ARG_TYPE(XLL_ARG)
 #undef XLL_ARG
-		return L"unknown argument type";
+			return L"unknown argument type";
 	}
 #undef XLL_L
 #ifdef _DEBUG
