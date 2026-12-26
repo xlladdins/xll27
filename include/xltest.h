@@ -184,6 +184,18 @@ namespace xll {
 			ensure(o[1] == L"str");
 			ensure(o[2] == true);
 			ensure(o[3] == ErrValue);
+
+			o.reshape(2, 2);
+			o.stack(o);
+			ensure(rows(o) == 4 && columns(o) == 2);
+			ensure(o(0, 0) == Num(1.23));
+			ensure(o(0, 1) == L"str");
+			ensure(o(1, 0) == true);
+			ensure(o(1, 1) == ErrValue);
+			ensure(o(2, 0) == Num(1.23));
+			ensure(o(2, 1) == L"str");
+			ensure(o(3, 0) == true);
+			ensure(o(3, 1) == ErrValue);
 		}
 
 		return TRUE;

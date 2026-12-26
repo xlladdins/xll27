@@ -77,12 +77,16 @@ namespace xll {
 		// ensure(xltype(x) == xltypeSRef);
 		return x.val.sref.ref;
 	}
+
 #ifdef _DEBUG
 	static_assert(SRef(XLREF12{ .rwFirst = 1, .rwLast = 2, .colFirst = 3, .colLast = 4 }) == SRef(1, 3, 2, 2),
 		"Ref constructor failed");
 	static_assert(XLREF12{ .rwFirst = 1, .rwLast = 2, .colFirst = 3, .colLast = 4 } == SRef(1, 3, 2, 2),
 		"Ref constructor failed");
 	static_assert(translate(SRef(1, 2), 3, 4) == SRef(1, 2).translate(3, 4), "Ref translate failed");
+	
+	static_assert(translate(SRef(1, 2), 3, 4) == SRef(1, 2).translate(3, 4), "Ref translate failed");
+
 	static_assert(Ref(Ref(SRef(1, 2))) == SRef(1, 2), "SRef failed");
 #endif // _DEBUG
 

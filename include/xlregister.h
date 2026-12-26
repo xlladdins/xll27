@@ -13,8 +13,8 @@ namespace xll {
 	{
 		OPER regid = Excel(xlfEvaluate, procedure);
 		if (xltype(regid) != xltypeNum) {
-			OPER err(L"XlfUnregister: procedure not registered: ");
-			XLL_WARNING(StrView(err.append(procedure)));
+			
+			XLL_WARNING(StrView(OPER(L"XlfUnregister: procedure not registered: ").append(procedure)));
 
 			return false;
 		}
@@ -27,7 +27,7 @@ namespace xll {
 		return Excel(xlfUnregister, regid) == true;
 	}
 
-
+	// Fix name mangling.
 	inline void procedure(OPER& p)
 	{
 		// Strip leading underscore from C function
@@ -58,6 +58,11 @@ namespace xll {
 		helpTopic(pargs->helpTopic);
 
 		XLOPER12 args = Multi12(1, pargs->size(), &(pargs->moduleText));
+		OPER o;
+		OPER o2 = Multi(1, L"foo", true);
+		o2 = Multi12(1, 20, &(pargs->moduleText));
+		o = Excel(xlfSetName, OPER(L"foo"), o2);
+		o = Excel(xlfEvaluate, Excel(xlfGetName, OPER(L"foo")));
 
 		return Excelv(xlfRegister, args);
 	}

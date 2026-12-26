@@ -47,10 +47,17 @@ namespace xll {
 		else {
 			std::vector<LPXLOPER12> pxs(size(xs));
 			for (size_t i = 0; i < size(xs); ++i) {
-				pxs[i] = xs.val.array.lparray + i;
+				LPXLOPER12 pxsi = xs.val.array.lparray + i;
+				// Replace Nil by Missing.
+				if (xltype(*pxsi) == xltypeNil) {
+					pxs[i] = const_cast<LPXLOPER12>(&Missing);
+				}
+				else {
+					pxs[i] = xs.val.array.lparray + i;
+				}
 			}
 			ret = ::Excel12v(fn, &res, size(xs), pxs.data());
-		}
+				}
 		if (ret != xlretSuccess) {
 			throw fms::error(xlret_description(ret));
 		}

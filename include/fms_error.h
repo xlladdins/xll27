@@ -1,8 +1,6 @@
 // fms_error.h - error reporting
 // Copyright (c) KALX, LLC. All rights reserved. No warranty is made.
 #pragma once
-#pragma push_macro("near")
-#undef near
 
 #include <exception>
 #include <format>
@@ -40,7 +38,8 @@ namespace fms {
 		error& operator=(error&&) noexcept = default;
 		~error() noexcept = default;
 
-		// near: <near>
+#pragma push_macro("near")
+#undef near		// near: <near>
 		// here: ---^
 		error& near(const std::string_view& text, int here = 0)
 		{
@@ -53,13 +52,13 @@ namespace fms {
 
 			return *this;
 		}
+#pragma pop_macro("near")
 
-		// throw error("mesg")[.at("near"[, here])];
+		// throw error("mesg")[.near("text", here)];
 		const char* what() const noexcept override
 		{
 			return message.c_str();
 		}
 
 	};
-#pragma pop_macro("near")
 } // namespace fms

@@ -200,9 +200,9 @@ namespace xll {
 	// Assume lparray points to a contiguous array of XLOPER12 values.
 	constexpr XLOPER12 Multi12(RW rows, COL columns, XLOPER12* lparray)
 	{
-		return XLOPER12{ .val{ .array{
-			.lparray = lparray, .rows = rows, .columns = columns } },
-			.xltype = xltypeMulti };
+		return rows == 0 || columns == 0 ? XLOPER12{ .xltype = xltypeNil }
+			: XLOPER12{ .val{ .array{ .lparray = lparray, .rows = rows, .columns = columns } },
+				.xltype = xltypeMulti };
 	}
 	// 1-dimensional index.
 	constexpr XLOPER12 index(const XLOPER12& x, INT32 i)
@@ -282,9 +282,8 @@ namespace xll {
 			// Compare the dimensions of the arrays
 			if (xa.rows != ya.rows || xa.columns != ya.columns)
 				return false;
-			// Compare the array array
-			const auto n = static_cast<size_t>(xa.rows) * static_cast<size_t>(xa.columns);
-			//!!!return std::equal(xa, xa + n, ya, xll::equal);
+			// Compare the arrays
+			const auto n = size(x); 
 			for (size_t i = 0; i < n; ++i) {
 				if (!equal(xa.lparray[i], ya.lparray[i]))
 					return false;
@@ -324,8 +323,6 @@ namespace xll {
 		return StrView(x) == Str(str);
 	}
 #ifdef _DEBUG
-	static_assert(Err(Err::Div0) == ErrDiv0, "Err(Err) failed");
-	static_assert(Err(ErrName) == xlerrName, "Err(XLOPER12) failed");
 #endif // _DEBUG
 
 
@@ -348,16 +345,12 @@ namespace xll {
 	static_assert(Err##a.xltype == xltypeErr);
 	XLL_TYPE_ERR(XLL_ERR)
 #undef XLL_ERR
+	static_assert(Err(Err::Div0) == ErrDiv0, "Err(Err) failed");
+	static_assert(Err(ErrName) == xlerrName, "Err(XLOPER12) failed");
 
 	static_assert(Missing.xltype == xltypeMissing, "Missing XLOPER12 failed");
 	static_assert(size(Nil) == 0, "Nil XLOPER12 failed");
 
-	// SRef
-	static_assert(SRef(XLREF12{ .rwFirst = 1, .rwLast = 2, .colFirst = 3, .colLast = 4 }) == SRef(1, 3, 2, 2),
-		"Ref constructor failed");
-	static_assert(XLREF12{ .rwFirst = 1, .rwLast = 2, .colFirst = 3, .colLast = 4 } == SRef(1, 3, 2, 2),
-		"Ref constructor failed");
-	static_assert(translate(SRef(1, 2), 3, 4) == SRef(1, 2).translate(3, 4), "Ref translate failed");
 
 	// Int
 	static_assert(Int(123).xltype == xltypeInt, "Int(int) failed");
@@ -772,49 +765,30 @@ namespace xll {
 		{
 			return xll::is_scalar(*this);
 		}
-		// Create sensible multis.
+		// VSTACK that handles corner cases.
 		OPER& stack(const XLOPER12& x)
 		{
-			// Make 1x1 multi with x.
-			if (xll::size(*this) == 0) {
-				resize(1, 1);
-				(*this)[0] = x;
+			const auto [r, c] = std::pair{ rows(*this), columns(*this) };
+			const auto [rx, cx] = std::pair{ rows(x), columns(x) };
+
+			if (r == 0 && c == 0) {
+				*this = x;
 			}
-			else if (xll::xltype(x) != xltypeMulti) {
-				OPER _this = *this;
-				resize(1, 2);
-				(*this)[0] = _this;
-				(*this)[1] = x;
+			else if (rx == 0 && cx == 0) {
+				// Do nothing.
+			}
+			else if (c != cx) {
+				set_scalar(ErrValue);
 			}
 			else {
-				if (rows(*this) == 1 && rows(x) == 1) {
-					auto c = columns(*this);
-					resize(1, c + columns(x));
-					for (int i = 0; i < columns(x); ++i) {
-						(*this)[c + i] = index(x, i);
+				resize(r + rx, c);
+				for (RW i = 0; i < rx; ++i) {
+					for (COL j = 0; j < cx; ++j) {
+						(*this)(r + i, j) = index(x, i, j);
 					}
-				}
-				else if (columns(*this) == 1 && columns(x) == 1) {
-					auto r = rows(*this);
-					resize(r + rows(x), 1);
-					for (int i = 0; i < rows(x); ++i) {
-						(*this)[r + i] = index(x, i);
-					}
-				}
-				else if (columns(*this) == columns(x)) {
-					auto r = rows(*this);
-					resize(r + rows(x), columns(*this));
-					for (int i = 0; i < rows(x); ++i) {
-						for (int j = 0; j < columns(x); ++j) {
-							(*this)(r + i, j) = index(x, i, j);
-						}
-					}
-				}
-				else {
-					set_scalar(ErrValue);
 				}
 			}
-
+			
 			return *this;
 		}
 
@@ -855,33 +829,64 @@ namespace xll {
 		return o;
 	}
 
-	/*
 	// Non-owning reference to the beginning (n > 0) or end (n < 0) of a Multi
 	constexpr XLOPER12 take(int n, const XLOPER12& x)
 	{
 		if (n > 0) {
 			if (rows(x) == 1) {
 				n = std::min(n, columns(x));
-				return Multi(1, n, x.val.array.lparray);
+				return Multi12(1, n, x.val.array.lparray);
 			}
 			else {
 				n = std::min(n, rows(x));
-				return Multi(n, columns(x), x.val.array.lparray);
+				return Multi12(n, columns(x), x.val.array.lparray);
 			}
 		}
 		else if (n < 0) {
 			if (rows(x) == 1) {
-				n = std::min(-n, columns(x) + n);
-				return Multi(1, n, x.val.array.lparray + n);
+				const int count = std::min(-n, columns(x));
+				return Multi12(1, count,
+					x.val.array.lparray + columns(x) - count);
 			}
 			else {
-				n = std::min(-n, rows(x));
-				return Multi(
+				const int count = std::min(-n, rows(x));
+				return Multi12(count, columns(x),
+					x.val.array.lparray + (rows(x) - count) * columns(x));
 			}
 		}
-
 		return Nil; // n == 0
 	}
-	*/
+	// Drop the first (n > 0) or last (n < 0) n rows or columns of a Multi.
+	constexpr XLOPER12 drop(int n, const XLOPER12& x)
+	{
+		if (n == 0) {
+			return x;
+		}
+		if (n > 0) {
+			if (rows(x) == 1) {
+				n = std::min(n, columns(x));
+				return Multi12(1, columns(x) - n,
+					x.val.array.lparray + n);
+			}
+			else {
+				n = std::min(n, rows(x));
+				return Multi12(rows(x) - n, columns(x),
+					x.val.array.lparray + n * columns(x));
+			}
+		}
+		else if (n < 0) {
+			if (rows(x) == 1) {
+				const int count = std::min(-n, columns(x));
+				return Multi12(1, columns(x) - count,
+					x.val.array.lparray);
+			}
+			else {
+				const int count = std::min(-n, rows(x));
+				return Multi12(rows(x) - count, columns(x),
+					x.val.array.lparray);
+			}
+		}
+		return Nil; // n == 0
+	}
 
 } // namespace xll

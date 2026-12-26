@@ -30,6 +30,7 @@ xlAutoOpen(void)
 		ensure(Auto<Open>::Call());
 		ensure(Auto<Register>::Call());
 		ensure(Auto<OpenAfter>::Call());
+
 	}
 	catch (const std::exception& ex) {
 		XLL_ERROR(ex.what());

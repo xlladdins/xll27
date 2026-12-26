@@ -6,7 +6,7 @@
 namespace xll {
 
 	// https://learn.microsoft.com/en-us/office/client-developer/excel/xlfregister-form-1#data-types
-	// Argument types for Excel Functions
+	// Argument types for Excel functions.
 	// XLL_XXX, Excel4, Excel12, description
 #define XLL_ARG_TYPE(X)                                                          \
 	X(BOOL,     "A", "A",  "short int used as logical")                          \
@@ -36,20 +36,23 @@ namespace xll {
 	X(INT,      "J", "J",  "signed 4 byte int")                                  \
 
 #define XLL_L(s) L##s
+	// XLL_BOOL4, ...
 #define XLL_ARG4(a,b,c,d) constexpr const wchar_t* XLL_##a##4 = XLL_L(b);
 	XLL_ARG_TYPE(XLL_ARG4)
 #undef XLL_ARG4
 
+	// XLL_BOOL, ...
 #define XLL_ARG12(a,b,c,d) constexpr const wchar_t* XLL_##a = XLL_L(c);
 		XLL_ARG_TYPE(XLL_ARG12)
 #undef XLL_ARG12
 
-		constexpr std::wstring_view xll_arg_description(std::wstring_view arg) noexcept
+	// Return description for argument type.
+	constexpr std::wstring_view xll_arg_description(std::wstring_view type) noexcept
 	{
-#define XLL_ARG(a,b,c,d) if (arg == XLL_L(b) || arg == XLL_L(c)) return XLL_L(d);
+#define XLL_ARG(a,b,c,d) if (type == XLL_L(b) || type == XLL_L(c)) return XLL_L(d);
 		XLL_ARG_TYPE(XLL_ARG)
 #undef XLL_ARG
-			return L"unknown argument type";
+		return L"unknown argument type";
 	}
 #undef XLL_L
 #ifdef _DEBUG

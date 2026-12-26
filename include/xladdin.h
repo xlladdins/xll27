@@ -6,7 +6,7 @@
 
 // Function returning a constant value.
 #define XLL_CONST(type, name, value, help, category, topic) \
-const xll::AddIn xai_ ## name (xll::Function(XLL_##type, "_xll_" #name, #name) \
+xll::AddIn xai_ ## name (xll::Function(XLL_##type, "_xll_" #name, #name) \
 .Arguments({}).FunctionHelp(help).Category(category).HelpTopic(topic)); \
 extern "C" __declspec(dllexport) type WINAPI xll_ ## name () { return value; }
 
@@ -23,7 +23,7 @@ namespace xll {
 				try {
 					OPER regid = XlfRegister(&args);
 					if (regid.type() != xltypeNum) {
-						const auto err = OPER(L"AddIn: failed to register: ").append(args.functionText);
+						const OPER err = OPER(L"AddIn: failed to register: ").append(args.functionText);
 						XLL_WARNING(StrView(err));
 					}
 				}
@@ -81,4 +81,5 @@ namespace xll {
 		AddIn& operator=(const AddIn&) = delete;
 		~AddIn() = default;
 	};
+
 } // namespace xll
