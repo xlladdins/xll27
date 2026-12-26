@@ -84,15 +84,15 @@ namespace xll {
 			XLREF12 ref{ 1, 2, 3, 4 };
 			ensure(rows(ref) == 2);
 			ensure(columns(ref) == 2);
-			Ref xref(1, 3, 2, 2);
+			SRef xref(1, 3, 2, 2);
 			ensure(xref == ref);
-			Ref xref2{ ref };
+			SRef xref2{ ref };
 			ensure(xref2 == ref);
 			xref = xref2;
 			ensure(!(xref != xref2));
 
 			xref.translate(1, 2);
-			ensure(xref == Ref(2, 5, 2, 2));
+			ensure(xref == SRef(2, 5, 2, 2));
 		}
 		return TRUE;
 	}
@@ -152,7 +152,39 @@ namespace xll {
 			//ensure(m(0, 0) == Nil);
 			//ensure(m[0][0] == Nil);
 		}
-		
+		{
+			OPER o;
+			o.stack(Num(1.23));
+			ensure(rows(o) == 1 && columns(o) == 1);
+			ensure(o[0] == Num(1.23));
+		}
+		{
+			OPER o(true);
+			o.stack(Num(1.23));
+			ensure(rows(o) == 1 && columns(o) == 2);
+			ensure(o[0] == true);
+			ensure(o[1] == Num(1.23));
+		}
+		{
+			OPER o = Multi(Num(1.23), "str");
+			ensure(rows(o) == 1 && columns(o) == 2);
+			ensure(o[0] == Num(1.23));
+			ensure(o[1] == L"str");
+
+			o.stack(OPER(true));
+			ensure(rows(o) == 1 && columns(o) == 3);
+			ensure(o[0] == Num(1.23));
+			ensure(o[1] == L"str");
+			ensure(o[2] == true);
+
+			o.reshape(rows(o), 1);
+			o.stack(ErrValue);
+			ensure(rows(o) == 4 && columns(o) == 1);
+			ensure(o[0] == Num(1.23));
+			ensure(o[1] == L"str");
+			ensure(o[2] == true);
+			ensure(o[3] == ErrValue);
+		}
 
 		return TRUE;
 	}

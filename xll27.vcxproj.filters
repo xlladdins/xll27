@@ -39,9 +39,6 @@
     <ClInclude Include="include\xltest.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="include\xlref.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
     <ClInclude Include="include\xlbits.h">
       <Filter>Header Files</Filter>
     </ClInclude>
@@ -73,6 +70,9 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="include\xlhandle.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="include\xlsref.h">
       <Filter>Header Files</Filter>
     </ClInclude>
   </ItemGroup>
