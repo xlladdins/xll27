@@ -16,6 +16,28 @@ using namespace xll;
 //int test = test_All();
 #endif // _DEBUG
 
+LRESULT CALLBACK KeyboardProc(
+	int nCode,
+	WPARAM wParam,
+	LPARAM lParam)
+{
+	if (nCode >= 0)
+	{
+		auto* info = reinterpret_cast<KBDLLHOOKSTRUCT*>(lParam);
+
+		if (wParam == WM_KEYDOWN || wParam == WM_SYSKEYDOWN)
+		{
+			auto vk = info->vkCode;
+			vk = info->scanCode;
+			// info->vkCode, info->scanCode
+		}
+	}
+
+	return CallNextHookEx(nullptr, nCode, wParam, lParam);
+}
+
+HHOOK hHook = nullptr;
+
 // https://learn.microsoft.com/en-us/office/client-developer/excel/xlautoopen
 // Called by Excel when the xll is opened.
 extern "C" int __declspec(dllexport) WINAPI
@@ -23,6 +45,7 @@ xlAutoOpen(void)
 {
 	XLL_TRACE;
 	try {
+		//ensure(hHook = SetWindowsHookEx(WH_KEYBOARD_LL, KeyboardProc, xll::xllModule, 0));
 		// Get the add-in name without path or extension.
 		addin = std::filesystem::path(
 			StrView(Excel(xlGetName))).stem().wstring();
@@ -53,6 +76,7 @@ xlAutoClose(void)
 {
 	XLL_TRACE;
 	try {
+		//UnhookWindowsHookEx(hHook);
 		ensure(Auto<CloseBefore>::Call());
 		ensure(Auto<Unregister>::Call());
 		ensure(Auto<Close>::Call());

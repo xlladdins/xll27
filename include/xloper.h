@@ -738,8 +738,8 @@ namespace xll {
 			OPER m(rows, columns);
 
 			if (type() == xltypeMulti) {
-				const auto _r = std::min(rows, xll::rows(*this));
-				const auto _c = std::min(columns, xll::columns(*this));
+				const auto _r = (std::min)(rows, xll::rows(*this));
+				const auto _c = (std::min)(columns, xll::columns(*this));
 
 				for (RW r = 0; r < _r; ++r) {
 					for (COL c = 0; c < _c; ++c) {
@@ -838,22 +838,22 @@ namespace xll {
 	{
 		if (n > 0) {
 			if (rows(x) == 1) {
-				n = std::min(n, columns(x));
+				n = (std::min)(n, columns(x));
 				return Multi12(1, n, x.val.array.lparray);
 			}
 			else {
-				n = std::min(n, rows(x));
+				n = (std::min)(n, rows(x));
 				return Multi12(n, columns(x), x.val.array.lparray);
 			}
 		}
 		else if (n < 0) {
 			if (rows(x) == 1) {
-				const int count = std::min(-n, columns(x));
+				const int count = (std::min)(-n, columns(x));
 				return Multi12(1, count,
 					x.val.array.lparray + columns(x) - count);
 			}
 			else {
-				const int count = std::min(-n, rows(x));
+				const int count = (std::min)(-n, rows(x));
 				return Multi12(count, columns(x),
 					x.val.array.lparray + (rows(x) - count) * columns(x));
 			}
@@ -868,24 +868,24 @@ namespace xll {
 		}
 		if (n > 0) {
 			if (rows(x) == 1) {
-				n = std::min(n, columns(x));
+				n = (std::min)(n, columns(x));
 				return Multi12(1, columns(x) - n,
 					x.val.array.lparray + n);
 			}
 			else {
-				n = std::min(n, rows(x));
+				n = (std::min)(n, rows(x));
 				return Multi12(rows(x) - n, columns(x),
 					x.val.array.lparray + n * columns(x));
 			}
 		}
 		else if (n < 0) {
 			if (rows(x) == 1) {
-				const int count = std::min(-n, columns(x));
+				const int count = (std::min)(-n, columns(x));
 				return Multi12(1, columns(x) - count,
 					x.val.array.lparray);
 			}
 			else {
-				const int count = std::min(-n, rows(x));
+				const int count = (std::min)(-n, rows(x));
 				return Multi12(rows(x) - count, columns(x),
 					x.val.array.lparray);
 			}

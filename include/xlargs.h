@@ -202,7 +202,6 @@ X(documentation, xltypeStr,  "Documentation for the function.") \
 					.functionText = OPER(functionText),
 					.macroType = OPER(1) }
 		{
-			// Auto<Register> ar(*this);???
 		}
 		Function(const Function&) = default;
 		Function(Function&&) noexcept = default;

@@ -10,5 +10,6 @@ namespace xll {
 
 	inline OPER addin; // The add-in name.
 	inline std::map<OPER, std::vector<OPER>> addins; // The add-in name and its registered functions.
+	inline HMODULE xllModule; // The module handle for the xll.
 
 } // namespace xll
