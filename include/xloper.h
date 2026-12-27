@@ -234,6 +234,10 @@ namespace xll {
 	// xltypeNil(0x80)
 	constexpr XLOPER12 Nil{ .val{ .w = 0 },  .xltype = xltypeNil };
 
+	// String with 0 characters. Excel uses this for empty cells.
+	constexpr XCHAR NullStr[] = L"";
+	constexpr XLOPER12 Null{ .val{ .str = const_cast<XCHAR*>(NullStr) }, .xltype = xltypeStr };
+
 	//
 	// xltypeSRef(0x400)
 	//
@@ -515,7 +519,7 @@ namespace xll {
 		}
 
 		// xltypeStr(2)
-		explicit OPER(const std::basic_string_view<XCHAR> str) : OPER()
+		explicit constexpr OPER(const std::basic_string_view<XCHAR> str) : OPER()
 		{
 			if (str.size() > 0x7FFF) {
 				set_scalar(ErrValue);
@@ -763,7 +767,7 @@ namespace xll {
 	
 		constexpr bool is_vector() const noexcept
 		{
-			return xll::is_scalar(*this);
+			return xll::is_vector(*this);
 		}
 		// VSTACK that handles corner cases.
 		OPER& stack(const XLOPER12& x)

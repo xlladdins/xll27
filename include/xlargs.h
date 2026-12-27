@@ -90,20 +90,29 @@ X(shortcutText,  xltypeStr, "A one-character, case-sensitive string that specifi
 X(helpTopic,     xltypeStr, "URL of the Help topic for the function.") \
 X(functionHelp,  xltypeStr, "Telp text for the function.") \
 X(argumentHelp[30], xltypeMulti, "Help text for each argument.") \
+
+#define XLL_REGISTER_OPTS(X) \
 X(argumentType[30], xltypeMulti, "Type of each argument.") \
 X(argumentName[30], xltypeMulti, "Name of each argument.") \
 X(argumentInit[30], xltypeMulti, "Default value of each argument.") \
 X(seeAlso,       xltypeMulti, "Names of functions that are related to this function.") \
 X(documentation, xltypeStr,  "Documentation for the function.") \
 
+	struct Opts {
+#define XLL_REGISTER_OPT(name, type, help) OPER name;
+		XLL_REGISTER_OPTS(XLL_REGISTER_OPT)
+#undef XLL_REGISTER_OPT
+	};
+
 	struct Args {
 #define XLL_REGISTER_ARG(name, type, help) OPER name;
 		XLL_REGISTER_ARGS(XLL_REGISTER_ARG)
 #undef XLL_REGISTER_ARG
+		Opts opts;
 
 		constexpr INT32 size() const
 		{
-			return offsetof(Args, argumentType) / sizeof(OPER);
+			return sizeof(Args) / sizeof(OPER);
 		}
 
 		bool Hidden() const
@@ -119,13 +128,13 @@ X(documentation, xltypeStr,  "Documentation for the function.") \
 
 		Args& Documentation(std::string_view doc)
 		{
-			documentation = doc;
+			opts.documentation = doc;
 
 			return *this;
 		}
 		Args& Documentation(std::wstring_view doc)
 		{
-			documentation = doc;
+			opts.documentation = doc;
 
 			return *this;
 		}
@@ -210,12 +219,10 @@ X(documentation, xltypeStr,  "Documentation for the function.") \
 				typeText.append(arg.type);
 				argumentText.append(comma.append(arg.name));
 				argumentHelp[i++] = arg.help;
-				/*
-				argumentHelp.append(arg.help);
-				argumentType.append(arg.type);
-				argumentName.append(arg.name);
-				argumentInit.append(arg.init);
-				*/
+				
+				opts.argumentType[i] = arg.type;
+				opts.argumentName[i] = arg.name;
+				opts.argumentInit[i] = arg.init;
 				comma = OPER(L", ");
 			}
 

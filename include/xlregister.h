@@ -58,13 +58,16 @@ namespace xll {
 		helpTopic(pargs->helpTopic);
 
 		XLOPER12 args = Multi12(1, pargs->size(), &(pargs->moduleText));
+
+		OPER ret = Excelv(xlfRegister, args);
 		OPER o;
 		OPER o2 = Multi(1, L"foo", true);
 		o2 = Multi12(1, 20, &(pargs->moduleText));
-		o = Excel(xlfSetName, OPER(L"foo"), o2);
-		o = Excel(xlfEvaluate, Excel(xlfGetName, OPER(L"foo")));
+		o = Excel(xlfSetName, OPER(L"foo"), args);
+		o = Excel(xlfGetName, OPER(L"foo"));
+		o = Excel(xlfEvaluate, o);
 
-		return Excelv(xlfRegister, args);
+		return ret;
 	}
 
 } // namespace xll

@@ -40,24 +40,16 @@ namespace xll {
 		_XLOPER12 res;
 	
 		int ret = xlretSuccess;
-		if (xltype(xs) != xltypeMulti) {
-			LPXLOPER12 pxs[1] = { const_cast<LPXLOPER12>(&xs) };
-			ret = ::Excel12v(fn, &res, 1, pxs);
-		}
-		else {
-			std::vector<LPXLOPER12> pxs(size(xs));
-			for (size_t i = 0; i < size(xs); ++i) {
-				LPXLOPER12 pxsi = xs.val.array.lparray + i;
-				// Replace Nil by Missing.
-				if (xltype(*pxsi) == xltypeNil) {
-					pxs[i] = const_cast<LPXLOPER12>(&Missing);
-				}
-				else {
-					pxs[i] = xs.val.array.lparray + i;
-				}
+		std::vector<LPXLOPER12> pxs(size(xs));
+		for (int i = 0; i < size(xs); ++i) {
+			LPXLOPER12 pxsi = xs.val.array.lparray + i;
+			// Replace Nil by Missing.
+			if (pxsi->xltype == xltypeNil) {
+				*pxsi = Missing;
 			}
-			ret = ::Excel12v(fn, &res, size(xs), pxs.data());
-				}
+			pxs[i] = xs.val.array.lparray + i;
+		}
+		ret = ::Excel12v(fn, &res, size(xs), pxs.data());
 		if (ret != xlretSuccess) {
 			throw fms::error(xlret_description(ret));
 		}
