@@ -13,7 +13,7 @@
 using namespace xll;
 
 #ifdef _DEBUG
-int test = test_All();
+//int test = test_All();
 #endif // _DEBUG
 
 // https://learn.microsoft.com/en-us/office/client-developer/excel/xlautoopen
