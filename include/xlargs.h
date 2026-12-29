@@ -68,7 +68,7 @@ namespace xll {
 
 		template<is_char_t T>
 		Arg(const wchar_t* type, const T* name, const T* help)
-			: type(type), name(name), help(help), init(OPER())
+			: type(type), name(name), help(help), init(Missing)
 		{}
 		template<is_char_t T, class U>
 		Arg(const wchar_t* type, const T* name, const T* help, U init)
@@ -104,15 +104,22 @@ X(documentation, xltypeStr,  "Documentation for the function.") \
 #undef XLL_REGISTER_OPT
 	};
 
-	struct Args {
+	class Args {
+	public:
 #define XLL_REGISTER_ARG(name, type, help) OPER name;
 		XLL_REGISTER_ARGS(XLL_REGISTER_ARG)
 #undef XLL_REGISTER_ARG
 		Opts opts;
-
+		INT32 size_ = offsetof(Args, argumentHelp)/sizeof(OPER);
+	public:
 		constexpr INT32 size() const
 		{
-			return sizeof(Args) / sizeof(OPER);
+			return size_;
+		}
+		// Return XLOPER12 for xlfRegister.
+		XLOPER12 Multi() const
+		{
+			return Multi12(1, size(), (XLOPER12*)(&(this->moduleText)));
 		}
 
 		bool Hidden() const
@@ -224,6 +231,9 @@ X(documentation, xltypeStr,  "Documentation for the function.") \
 				opts.argumentInit[i] = arg.init;
 				comma = OPER(L", ");
 			}
+			// Workaround for Excel 2013 argumentHelp bug.
+			argumentHelp[i++] = OPER(L"");
+			size_ += i;
 
 			return *this;
 		}

@@ -1,6 +1,7 @@
 // xltest.h - Excel add-in test functions
 #pragma once
 #include "xll.h"
+#include "uf8_to_mbcs.h"
 
 namespace xll {
 
@@ -39,14 +40,14 @@ namespace xll {
 			ensure(s2 == s);
 			s = s2;
 			ensure(!(s2 != s));
-			ensure(StrView(s) == L"str");
+			ensure(Str(s) == L"str");
 			ensure(s == L"str");
 			ensure(!(s != "str"));
 		}
 		{	// const CHAR*
 			OPER s("str");
 			ensure(xltype(s) == xltypeStr);
-			ensure(StrView(s) == L"str");
+			ensure(Str(s) == L"str");
 			ensure(s == "str");
 			ensure(!(s != L"str"));
 		}
@@ -228,7 +229,7 @@ namespace xll {
 		const auto& nested = nested_copy.val.array.lparray[0];
 		ensure(xltype(nested) == xltypeMulti);
 		ensure(nested.val.array.lparray[0].val.w == 7);
-		ensure(StrView(nested.val.array.lparray[1]) == L"nested");
+		ensure(Str(nested.val.array.lparray[1]) == L"nested");
 		outer[0][1] = "changed";
 		ensure(outer[0][1] == "changed");
 		ensure(nested_copy[0][1] == "nested");
@@ -339,6 +340,39 @@ namespace xll {
 		return TRUE;
 	}
 
+	inline int test_utf8_to_mbcs()
+	{
+		ensure(utf8_to_wchar("").empty());
+		ensure(utf8_to_wchar("plain ASCII") == L"plain ASCII");
+		ensure(utf8_to_wchar(std::string_view("A\0B", 3)) == std::wstring(L"A\0B", 3));
+		ensure(utf8_to_wchar(std::string_view("abc", 2)) == L"ab");
+
+		ensure(utf8_to_wchar("caf\xC3\xA9") == L"caf\u00E9");
+		ensure(utf8_to_wchar("\xE2\x82\xAC") == L"\u20AC");
+		ensure(utf8_to_wchar("\xE2\x80\x9Cquoted\xE2\x80\x9D") == L"\u201Cquoted\u201D");
+		ensure(utf8_to_wchar("\xF0\x9F\x98\x80") == std::wstring({ wchar_t(0xD83D), wchar_t(0xDE00) }));
+
+		bool invalid_utf8 = false;
+		try {
+			utf8_to_wchar("A\xC3");
+		}
+		catch (const std::system_error&) {
+			invalid_utf8 = true;
+		}
+		ensure(invalid_utf8);
+
+		bool malformed_utf8 = false;
+		try {
+			utf8_to_wchar("A\xE2\x28\xA1");
+		}
+		catch (const std::system_error&) {
+			malformed_utf8 = true;
+		}
+		ensure(malformed_utf8);
+
+		return TRUE;
+	}
+
 	inline int test_All()
 	{
 		try {
@@ -350,6 +384,7 @@ namespace xll {
 			test_Int();
 			test_OPER();
 			test_OPER_storage();
+			test_utf8_to_mbcs();
 		}
 		catch (const std::exception& ex) {
 			XLL_ERROR(ex.what());

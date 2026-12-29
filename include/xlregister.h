@@ -14,7 +14,7 @@ namespace xll {
 		OPER regid = Excel(xlfEvaluate, procedure);
 		if (xltype(regid) != xltypeNum) {
 			
-			XLL_WARNING(StrView(OPER(L"XlfUnregister: procedure not registered: ").append(procedure)));
+			XLL_WARNING(Str(OPER(L"XlfUnregister: procedure not registered: ").append(procedure)));
 
 			return false;
 		}
@@ -43,7 +43,7 @@ namespace xll {
 	// Append "!0" to url if missing.
 	inline void helpTopic(OPER& ht)
 	{
-		const auto help = StrView(ht);
+		const auto help = Str(ht);
 		if (help.starts_with(L"http") && !help.ends_with(L"!0")) {
 			ht.append(L"!0");
 		}
@@ -57,7 +57,7 @@ namespace xll {
 		procedure(pargs->procedure);
 		helpTopic(pargs->helpTopic);
 
-		XLOPER12 args = Multi12(1, pargs->size(), &(pargs->moduleText));
+		XLOPER12 args = pargs->Multi();
 
 		OPER ret = Excelv(xlfRegister, args);
 		OPER o;

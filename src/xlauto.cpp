@@ -48,7 +48,7 @@ xlAutoOpen(void)
 		//ensure(hHook = SetWindowsHookEx(WH_KEYBOARD_LL, KeyboardProc, xll::xllModule, 0));
 		// Get the add-in name without path or extension.
 		addin = std::filesystem::path(
-			StrView(Excel(xlGetName))).stem().wstring();
+			Str(Excel(xlGetName))).stem().wstring();
 
 		ensure(Auto<Open>::Call());
 		ensure(Auto<Register>::Call());

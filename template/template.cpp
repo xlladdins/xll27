@@ -16,3 +16,23 @@ double WINAPI xll_template(double x)
 #pragma XLLEXPORT
 	return 2*x;
 }
+
+// Press Alt-F8 then type MACRO to run.
+AddIn xai_macro(Macro(L"xll_macro", L"MACRO"));
+int WINAPI xll_macro(void)
+{
+#pragma XLLEXPORT
+	try {
+		ensure(Excel(xlcAlert, "你好, мир!", 1) == true);
+	}
+	catch (const std::exception& ex) {
+		XLL_ERROR(ex.what());
+		return FALSE;
+	}
+	catch (...) {
+		XLL_ERROR(__FUNCTION__ ": unknown exception");
+		return FALSE;
+	}
+
+	return TRUE;
+}

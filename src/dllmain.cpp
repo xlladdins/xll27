@@ -6,7 +6,7 @@
 
 //HMODULE xll::xllModule = nullptr;
 
-BOOL APIENTRY DllMain(HMODULE module, DWORD  dwReason, LPVOID)
+BOOL APIENTRY DllMain(HMODULE /*module*/, DWORD  dwReason, LPVOID)
 {
 	switch (dwReason)
 	{

@@ -24,7 +24,7 @@ namespace xll {
 					OPER regid = XlfRegister(&args);
 					if (regid.type() != xltypeNum) {
 						const OPER err = OPER(L"AddIn: failed to register: ").append(args.functionText);
-						XLL_WARNING(StrView(err));
+						XLL_WARNING(Str(err));
 					}
 				}
 				catch (const std::exception& ex) {
@@ -49,7 +49,7 @@ namespace xll {
 				try {
 					if (!XlfUnregister(text)) {
 						const auto err = OPER(L"AddIn: failed to unregister: ").append(text);
-						XLL_WARNING(StrView(err));
+						XLL_WARNING(Str(err));
 
 						return FALSE;
 					}

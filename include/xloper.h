@@ -11,6 +11,7 @@
 #include <string_view>
 #include <utility>
 #include "xlsref.h"
+#include "uf8_to_mbcs.h"
 
 namespace xll {
 
@@ -92,7 +93,7 @@ namespace xll {
 		return XLOPER12{ .val{ .num = num }, .xltype = xltypeNum };
 	}
 	// Extract double/int/bool from XLOPER12.
-	// Like JavaScript, Excel likes to promote numbers to doubles.
+	// Excel likes to promote numbers to doubles.
 	constexpr double Num(const XLOPER12& x) noexcept
 	{
 		double num;
@@ -125,7 +126,7 @@ namespace xll {
 	// 
 
 	// View on underlying string in XLOPER12.
-	constexpr std::basic_string_view<XCHAR> StrView(const XLOPER12& x) noexcept
+	constexpr std::basic_string_view<XCHAR> Str(const XLOPER12& x) noexcept
 	{
 		if (xltype(x) != xltypeStr) {
 			return std::basic_string_view<XCHAR>(); // noexcept
@@ -136,7 +137,7 @@ namespace xll {
 	constexpr std::basic_string<XCHAR> Str(const std::basic_string_view<CHAR> str)
 	{
 		// TODO: Use std::wstring_convert or std::mbstowcs for proper conversion.
-		return std::basic_string<XCHAR>(str.begin(), str.end());
+		return utf8_to_wchar(str);
 	}
 
 	// 
@@ -177,7 +178,7 @@ namespace xll {
 	XLL_TYPE_ERR(XLL_ERR)
 #undef XLL_ERR
 
-	// enum Err::Null, ..., Err::NA are the Excel error types.
+		// enum Err::Null, ..., Err::NA are the Excel error types.
 #define XLL_ERR(a, b, c)  a = xlerr##a,
 		enum class Err {
 		XLL_TYPE_ERR(XLL_ERR)
@@ -274,7 +275,7 @@ namespace xll {
 		case xltypeNum:
 			return Num(x) == Num(y);
 		case xltypeStr:
-			return StrView(x) == StrView(y);
+			return Str(x) == Str(y);
 		case xltypeBool:
 			return Bool(x) == Bool(y);
 			// case xltypeRef
@@ -287,7 +288,7 @@ namespace xll {
 			if (xa.rows != ya.rows || xa.columns != ya.columns)
 				return false;
 			// Compare the arrays
-			const auto n = size(x); 
+			const auto n = size(x);
 			for (size_t i = 0; i < n; ++i) {
 				if (!equal(xa.lparray[i], ya.lparray[i]))
 					return false;
@@ -316,15 +317,15 @@ namespace xll {
 	}
 	constexpr bool operator==(const XLOPER12& x, const std::basic_string_view<XCHAR> str) noexcept
 	{
-		return StrView(x) == str;
+		return Str(x) == str;
 	}
 	constexpr bool operator==(const XLOPER12& x, const XCHAR* str)
 	{
-		return StrView(x) == str;
+		return Str(x) == str;
 	}
 	constexpr bool operator==(const XLOPER12& x, const CHAR* str)
 	{
-		return StrView(x) == Str(str);
+		return Str(x) == Str(str);
 	}
 #ifdef _DEBUG
 #endif // _DEBUG
@@ -337,7 +338,7 @@ namespace xll {
 	static_assert(Num(Num(1.23)) == 1.23, "Num(XLOPER) failed");
 	static_assert(Num(XLOPER12{ .val{ .num = 1.23 }, .xltype = xltypeNum }) == 1.23, "Num(XLOPER) failed");
 	//static_assert(std::isnan(Num(XLOPER12{ .xltype = xltypeNil })), "Num(XLOPER) failed");
-	
+
 	// Bool
 	static_assert(Bool(true).val.xbool == 1, "Bool(bool) failed");
 	static_assert(Bool(false).xltype == xltypeBool, "Bool(bool) failed");
@@ -349,7 +350,7 @@ namespace xll {
 	static_assert(Err##a.xltype == xltypeErr);
 	XLL_TYPE_ERR(XLL_ERR)
 #undef XLL_ERR
-	static_assert(Err(Err::Div0) == ErrDiv0, "Err(Err) failed");
+		static_assert(Err(Err::Div0) == ErrDiv0, "Err(Err) failed");
 	static_assert(Err(ErrName) == xlerrName, "Err(XLOPER12) failed");
 
 	static_assert(Missing.xltype == xltypeMissing, "Missing XLOPER12 failed");
@@ -364,7 +365,7 @@ namespace xll {
 
 	// XLOPER12 wrapper that frees non-scalar Excel types.
 	struct _XLOPER12 : public XLOPER12 {
-		_XLOPER12(const XLOPER12& x = Nil) 
+		_XLOPER12(const XLOPER12& x = Nil)
 			: XLOPER12{ x }
 		{}
 		_XLOPER12(const _XLOPER12& x) = delete;
@@ -444,8 +445,8 @@ namespace xll {
 		constexpr OPER() noexcept
 			: XLOPER12{ .xltype = xltypeNil }
 		{}
-		OPER(const OPER& o) 
-			: OPER(static_cast<const XLOPER12&>(o)) 
+		OPER(const OPER& o)
+			: OPER(static_cast<const XLOPER12&>(o))
 		{}
 		OPER& operator=(const OPER& o)
 		{
@@ -455,7 +456,7 @@ namespace xll {
 			}
 			return *this;
 		}
-		OPER(OPER&& o) noexcept 
+		OPER(OPER&& o) noexcept
 			: XLOPER12{ o }
 		{
 			static_cast<XLOPER12&>(o) = Nil;
@@ -546,11 +547,11 @@ namespace xll {
 		}
 		constexpr bool operator==(const std::basic_string_view<XCHAR> str) const noexcept
 		{
-			return type() == xltypeStr && xll::StrView(*this) == str;
+			return type() == xltypeStr && xll::Str(*this) == str;
 		}
 		constexpr bool operator==(const XCHAR* str) const noexcept
 		{
-			return type() == xltypeStr && xll::StrView(*this) == str;
+			return type() == xltypeStr && xll::Str(*this) == str;
 		}
 
 		// Convenience for std::string_view
@@ -570,11 +571,11 @@ namespace xll {
 		}
 		bool operator==(const std::basic_string_view<CHAR> str) const
 		{
-			return type() == xltypeStr && xll::StrView(*this) == xll::Str(str);
+			return type() == xltypeStr && xll::Str(*this) == xll::Str(str);
 		}
 		bool operator==(const CHAR* str) const
 		{
-			return type() == xltypeStr && xll::StrView(*this) == xll::Str(str);
+			return type() == xltypeStr && xll::Str(*this) == xll::Str(str);
 		}
 		OPER& append(const std::basic_string_view<XCHAR> str)
 		{
@@ -609,7 +610,7 @@ namespace xll {
 		OPER& append(const OPER& o)
 		{
 			if (o.type() == xltypeStr) {
-				return append(xll::StrView(o));
+				return append(xll::Str(o));
 			}
 			else if (size(o) != 0) {
 				set_scalar(ErrValue);
@@ -631,7 +632,7 @@ namespace xll {
 		{
 			return type() == xltypeBool && Bool(*this) == xbool;
 		}
-		
+
 		// xltypeMulti(64)
 		// Array elements are XLOPER12 objects, so access uses a non-owning proxy.
 		class cref_t {
@@ -764,7 +765,7 @@ namespace xll {
 				first += static_cast<size_t>(r) * static_cast<size_t>(columns(*this));
 			return XLOPER12{ .val{ .array = { .lparray = first, .rows = 1, .columns = columns(*this) } }, .xltype = xltypeMulti };
 		}
-	
+
 		constexpr bool is_vector() const noexcept
 		{
 			return xll::is_vector(*this);
@@ -792,7 +793,7 @@ namespace xll {
 					}
 				}
 			}
-			
+
 			return *this;
 		}
 
