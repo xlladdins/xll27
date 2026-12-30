@@ -17,6 +17,7 @@ double WINAPI xll_template(double x)
 	return 2*x;
 }
 
+/*
 // Press Alt-F8 then type MACRO to run.
 AddIn xai_macro(Macro(L"xll_macro", L"MACRO"));
 int WINAPI xll_macro(void)
@@ -36,3 +37,4 @@ int WINAPI xll_macro(void)
 
 	return TRUE;
 }
+*/

@@ -187,6 +187,7 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClInclude Include="include\fms_error.h" />
+    <ClInclude Include="include\fms_json.h" />
     <ClInclude Include="include\uf8_to_mbcs.h" />
     <ClInclude Include="include\xladdin.h" />
     <ClInclude Include="include\xlalert.h" />

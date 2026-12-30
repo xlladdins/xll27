@@ -75,6 +75,9 @@
     <ClInclude Include="include\xlsref.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="include\fms_json.h">
+      <Filter>Utility</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <None Include="README.md" />

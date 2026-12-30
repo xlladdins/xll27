@@ -7,6 +7,8 @@
 #include "xll.h"
 #include "xltest.h"
 
+#include "fms_json.h"
+
 #define XLL_TRACE
 //#define XLL_TRACE DebugBreak();
 
@@ -14,6 +16,7 @@ using namespace xll;
 
 #ifdef _DEBUG
 //int test = test_All();
+//int test = fms::json::Value_test();
 #endif // _DEBUG
 
 LRESULT CALLBACK KeyboardProc(
@@ -44,17 +47,18 @@ extern "C" int __declspec(dllexport) WINAPI
 xlAutoOpen(void)
 {
 	XLL_TRACE;
-	try {
-		//ensure(hHook = SetWindowsHookEx(WH_KEYBOARD_LL, KeyboardProc, xll::xllModule, 0));
-		// Get the add-in name without path or extension.
-		addin = std::filesystem::path(
-			Str(Excel(xlGetName))).stem().wstring();
+		try {
+			fms::json::Value_test();
+			//ensure(hHook = SetWindowsHookEx(WH_KEYBOARD_LL, KeyboardProc, xll::xllModule, 0));
+			// Get the add-in name without path or extension.
+			addin = std::filesystem::path(
+				Str(Excel(xlGetName))).stem().wstring();
 
-		ensure(Auto<Open>::Call());
-		ensure(Auto<Register>::Call());
-		ensure(Auto<OpenAfter>::Call());
+			ensure(Auto<Open>::Call());
+			ensure(Auto<Register>::Call());
+			ensure(Auto<OpenAfter>::Call());
 
-	}
+		}
 	catch (const std::exception& ex) {
 		XLL_ERROR(ex.what());
 
