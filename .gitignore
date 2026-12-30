@@ -79,3 +79,6 @@ Testing/
 /xll/x64/Release/xll27.vcxproj.FileListAbsolute.txt
 /xll/x64/Release/xll.lib.recipe
 /xll/x64/Release
+/xll/Debug/xll.tlog/CL.command.1.tlog
+/xll/Debug/xll.tlog/xll.lastbuildstate
+/xll/Debug/xll.tlog/unsuccessfulbuild
