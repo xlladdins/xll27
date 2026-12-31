@@ -371,9 +371,9 @@ namespace fms::json {
 
 		const char* b = reinterpret_cast<const char*>(v.begin());
 		const char* e = reinterpret_cast<const char*>(v.end());
-		auto [ptr, ec] = std::from_chars(b, e, result);
+		auto [p, ec] = std::from_chars(b, e, result);
 		if (ec == std::errc()) {
-			v += static_cast<int>(ptr - b);
+			v += static_cast<int>(p - b);
 		}
 		else {
 			v.error();
