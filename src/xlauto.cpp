@@ -17,6 +17,7 @@ using namespace xll;
 #ifdef _DEBUG
 //int test = test_All();
 //int test = fms::json::Value_test();
+int value_test = fms::json::test_Value();
 #endif // _DEBUG
 
 LRESULT CALLBACK KeyboardProc(

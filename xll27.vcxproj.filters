@@ -78,6 +78,9 @@
     <ClInclude Include="include\fms_json.h">
       <Filter>Utility</Filter>
     </ClInclude>
+    <ClInclude Include="src\fms_view.h">
+      <Filter>Utility</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <None Include="README.md" />

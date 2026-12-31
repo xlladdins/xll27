@@ -9,7 +9,9 @@
 #define FMS_JSON_DEFINED_ENSURE
 #endif
 #include <charconv>
+#include <cstdlib>
 #include <cstring>
+#include <limits>
 #include <map>
 #include <memory>
 #include <string>
@@ -18,6 +20,7 @@
 #include <utility>
 #include <variant>
 #include <vector>
+#include "fms_view.h"
 
 namespace fms::json {
 
@@ -362,201 +365,8 @@ namespace fms::json {
 		return 0;
 	}
 
-	// Contiguous array  of UTF-8 characters. The length is negative if there is a parse error.
-	// Parsing modifies the view to point to the next character after the parsed value.
-	class view {
-		char8_t* v;
-		int len;
-	public:
-		constexpr view() 
-			: v(nullptr), len(0) 
-		{}
-		// null terminated string.
-		constexpr view(const char8_t* v) 
-			: v(const_cast<char8_t*>(v)), len(static_cast<int>(std::strlen(reinterpret_cast<const char*>(v))) ) 
-		{}
-		constexpr view(std::string_view sv) 
-			: v(const_cast<char8_t*>(reinterpret_cast<const char8_t*>(sv.data()))), len(static_cast<int>(sv.size())) 
-		{}
-		constexpr view(const char8_t* v, int len)
-			: v(const_cast<char8_t*>(v)), len(len) 
-		{}
-		template<size_t N>
-		constexpr view(const char8_t(&v)[N]) 
-			: v(const_cast<char8_t*>(v)), len(N - 1) 
-		{}
-
-		// Parse error is indicated by negative length.
-		constexpr bool ok() const
-		{
-			return len > 0;
-		}
-		constexpr operator bool() const
-		{
-			return ok();
-		}
-		// Turn ok into error. Leave error as error. 
-		constexpr view& error()
-		{
-			if (len > 0) {
-				len = -len;
-			}
-			return *this;
-		}
-		// Return the current character or 0 if parse error.
-		constexpr char8_t operator*() const
-		{
-			return ok() ? *v : 0;
-		}
-
-		constexpr const char8_t* begin() const
-		{
-			return v;
-		}
-		constexpr const char8_t* end() const
-		{
-			return v + std::abs(len);
-		}
-		// Works right with error messages.
-		constexpr std::basic_string_view<char8_t> str() const
-		{
-			return std::basic_string_view<char8_t>(v, std::abs(len));
-		}
-
-		// increment by one UTF-8 codepoint
-		constexpr view& operator++()
-		{
-			if (len >= 1 &&	*v < 0x80) {
-				++v;
-				--len;
-			}
-			else if (len >= 2 && (*v & 0xE0) == 0xC0) {
-				v += 2;
-				len -= 2;
-			}
-			else if (len >= 3 && (*v & 0xF0) == 0xE0) {
-				v += 3;
-				len -= 3;
-			}
-			else if (len >= 4 && (*v & 0xF8) == 0xF0) {
-				v += 4;
-				len -= 4;
-			}
-			else {
-				error();
-			}
-
-			return *this;
-		}
-		constexpr view operator++(int)
-		{
-			view tmp(*this);
-			++(*this);
-			return tmp;
-		}
-		constexpr view& operator+=(int n)
-		{
-			if (n < 0) {
-				error();
-				return *this;
-			}
-			while (len > 0 && n--) {
-				++(*this);
-			}
-			if (n != 0) {
-				error();
-			}
-
-			return *this;
-		}
-
-		// Consume initial null terminated str.
-		constexpr view& eat(const char8_t* str)
-		{
-			while (*str) {
-				if (len > 0 && *v == *str) {
-					++(*this);
-				}
-				else {
-					error();
-					break;
-				}
-				++str;
-			}
-			return *this;
-		}
-		constexpr view& eat_any(const char8_t* str)
-		{
-			if (len > 0 && view(str).str().contains(*v)) {
-				++(*this);
-			}
-			else {
-				error();
-			}
-			return *this;
-		}
-		// Eat initial whitespace characters: space, tab, newline, carriage return.
-		constexpr view& trim()
-		{
-			return eat_any(u8" \t\n\r");
-		}
-
-		Value parse_null()
-		{
-			if (eat(u8"null").ok()) {
-				return Value();
-			}
-			else {
-				error();
-				return Value();
-			}	
-		}
-
-		// object
-		//	'{' ws '}'
-		//	'{' members '}'
-		// array
-		//	'[' ws ']'
-		// 	'[' elements ']'
-		// string
-		//	'"' characters '"'
-		/*
-		template<class Object, class T = char>
-		constexpr Value parse(view v)
-		{
-			switch (*v) {
-				case '{':
-					return parse_object(v); // error if not closed by '}'
-				case '[':
-					return parse_array(v); // error if not closed by ']'
-				case '"':
-					return parse_string(v); // error if not closed by '"'
-				case optional sign followed by digit:
-					return parse_number(v);
-				case 't':
-					return parse_true(v);
-				case 'f':
-					return parse_false(v);
-				case 'n':
-					return parse_null(v);
-				default:
-					return error();
-			}
-			v.eat('{');
-			if (!v.ok()) {
-				return Object{v.error()};
-			}
-			v.eat_ws();
-
-			return parse_members(v);
-		}
-		*/
-
-	};
-
-	inline Number parse_number(view& v)
+	inline Number _Number(view& v)
 	{
-		// TODO: Implement proper number parsing using std::from_chars.
 		Number result = std::numeric_limits<double>::quiet_NaN();
 
 		const char* b = reinterpret_cast<const char*>(v.begin());
@@ -568,31 +378,190 @@ namespace fms::json {
 		else {
 			v.error();
 		}
-		v.trim();
 
 		return result;
 	}
-	inline Object parse_object(view& /*v*/)
+
+	inline String _String(view& v)
+	{
+		static const std::basic_string_view<char8_t> hex = u8"0123456789abcdefABCDEF";
+		static const std::basic_string_view<char8_t> control = u8"\"\\/\b\f\n\r\t";
+
+		ensure(v.eat(u8"\"").ok());
+		const char8_t* start = v.begin();
+		while (v.ok() && *v != u8'"') {
+			if (*v == u8'\\') {
+				++v;
+				if (control.contains(*v)) {
+					++v;
+				}
+				else if (*v == u8'u') {
+					++v;
+					for (int i = 0; i < 4; ++i) {
+						if (!hex.contains(*v)) {
+							v.error();
+							break;
+						}
+						++v;
+					}
+				}
+			}
+			++v;
+		}
+		const char8_t* end = v.begin();
+		ensure(v.eat(u8"\"").ok());
+
+		return String(std::u8string{ start, end });
+	}
+
+	Value _Value(view& v);
+
+	inline Array _Array(view& v)
+	{
+		Array array;
+
+		v.trim();
+		if (*v == u8']') {
+			++v;
+			return array;
+		}
+
+		while (v.ok()) {
+			array.emplace_back(_Value(v));
+			ensure(v.ok());
+			v.trim();
+			if (*v == u8']') {
+				++v;
+				break;
+			}
+			ensure(*v == u8',');
+			++v;
+			v.trim();
+			ensure(v.ok() && *v != u8']');
+		}
+
+		return array;
+	}
+
+	inline Member _Member(view& v)
+	{
+		String key;
+		Value value;
+
+		v.trim();
+		key = _String(v);
+		ensure(v.ok());
+		v.trim();
+		ensure(v.eat(u8":").ok());
+		value = _Value(v);
+		ensure(v.ok());
+
+		return Member{ std::move(key), std::move(value) };
+	}
+
+	inline Object _Object(view& v)
 	{
 		Object object;
-		/*v.eat_all(view(u8"{"));
-		if (!v.ok()) {
-			return obj;
-		}
-		v.eat_ws();
-		// parse_member(v)
-		if (v.ok() && *v == u8'}') {
+
+		v.trim();
+		if (*v == u8'}') {
 			++v;
-			return obj;
+			return object;
 		}
+
 		while (v.ok()) {
-			v.eat_ws();
-			String key;
-			if (*v == u8'"') {
-		*/
+			const auto [key, val] = _Member(v);
+			ensure(v.ok());
+			object[key] = std::make_shared<Value>(std::move(val));
+
+			v.trim();
+			if (*v == u8'}') {
+				++v;
+				break;
+			}
+			ensure(*v == u8',');
+			++v;
+			v.trim();
+			ensure(v.ok() && *v != u8'}');
+		}
+
 		return object;
 	}
 
+	Value _Value(view& v)
+	{
+		static const std::basic_string_view<char8_t> digits = u8"0123456789";
+
+		v.trim();
+
+		if (*v == u8'{') {
+			++v;
+			return Value(_Object(v));
+		}
+		if (*v == u8'[') {
+			++v;
+			return Value(_Array(v));
+		}
+		if (*v == u8'"') {
+			return Value(_String(v));
+		}
+
+		view literal = v;
+		if (literal.eat(u8"null").ok()) {
+			v = literal;
+			return Value();
+		}
+		literal = v;
+		if (literal.eat(u8"false").ok()) {
+			v = literal;
+			return Value(false);
+		}
+		literal = v;
+		if (literal.eat(u8"true").ok()) {
+			v = literal;
+			return Value(true);
+		}
+		if (*v == u8'-' || digits.contains(*v)) {
+			return Value(_Number(v));
+		}
+
+		v.error();
+		return Value();
+	}
+
+#ifdef _DEBUG
+	inline int test_Value()
+	{
+		{
+			view input(u8"null");
+			Value v = _Value(input);
+			ensure(v.type() == Type::Null);
+		}
+		{
+			view input(u8"true");
+			Value v = _Value(input);
+			ensure(v.type() == Type::Boolean);
+			ensure(v.Boolean() == true);
+		}
+		{
+			view input(u8"false");
+			Value v = _Value(input);
+			ensure(v.type() == Type::Boolean);
+			ensure(v.Boolean() == false);
+		}
+		{
+			view input(u8R"([1,2,{"active":true},"hello\nworld"])");
+			Value v = _Value(input);
+			ensure(v.type() == Type::Array);
+			ensure(v.Array_().size() == 4);
+			ensure(v[0].Number() == 1.0);
+			ensure(v[1].Number() == 2.0);
+			ensure(v[2][u8"active"].Boolean() == true);
+			ensure(v[3].String_().str() == u8"hello\nworld");
+		}
+		return 0;
+	}
+#endif // _DEBUG
 
 } // namespace fms
 #ifdef FMS_JSON_DEFINED_ENSURE
