@@ -1,4 +1,6 @@
 // fms_json.h - JSON serialization and deserialization
+// Copyright (c) KALX, LLC. All rights reserved. No warranty made.
+
 // https://www.json.org/json-en.html
 #pragma once
 #include <cassert>
@@ -19,20 +21,21 @@
 
 namespace fms::json {
 
+	// value: object|array|string|number|"true"|"false"|"null"
 	enum class Type {
-		Null,
-		Boolean,
-		Number,
-		String,
+		Object,
 		Array,
-		Object
+		String,
+		Number,
+		Boolean,
+		Null
 	};
 
 	using Null = std::monostate;
 	using Boolean = bool;
 	using Number = double;
 
-	// JSON string is UTF-8 encoded. Use String to hold the string.
+	// A JSON string is UTF-8 encoded.
 	class String {
 		std::u8string s;
 	public:
@@ -64,11 +67,13 @@ namespace fms::json {
 
 	using Array = std::vector<Value>;
 	using Member = std::pair<String, Value>;
+	// Allow nested objects using shared_ptr to avoid recursive type definition.
 	using Object = std::map<String, std::shared_ptr<Value>>;
 
 	class Value {
-		std::variant<Null, Boolean, Number, String, Array, Object> value;
+		std::variant<Object,Array,String,Number,Boolean,Null> value;
 
+		// Clone a Value by creating a deep copy of its contents.
 		static decltype(value) clone(const decltype(value)& source)
 		{
 			return std::visit([](const auto& item) -> decltype(value) {
@@ -83,11 +88,11 @@ namespace fms::json {
 				else {
 					return item;
 				}
-				}, source);
+			}, source);
 		}
 
 	public:
-		Value() : value() {}
+		Value() : value() {} // default to Null/std::monostate
 		explicit Value(Boolean b) : value(b) {}
 		explicit Value(Number d) : value(d) {}
 		explicit Value(String s) : value(std::move(s)) {}
@@ -141,22 +146,24 @@ namespace fms::json {
 				return String_() == other.String_();
 			case Type::Array:
 				return Array_() == other.Array_();
-			case Type::Object: {
+			case Type::Object: 
+			{
 				const Object& lhs = Object_();
 				const Object& rhs = other.Object_();
 				if (lhs.size() != rhs.size()) {
 					return false;
 				}
 				for (const auto& [key, val] : lhs) {
-					auto found = rhs.find(key);
-					if (found == rhs.end() || !(*val == *found->second)) {
+					auto iter = rhs.find(key);
+					if (iter == rhs.end() || !(*val == *iter->second)) {
 						return false;
 					}
 				}
 				return true;
 			}
+			default:
+				return false;
 			}
-			return false;
 		}
 
 		Type type() const
@@ -329,7 +336,7 @@ namespace fms::json {
 		}
 		{
 			std::u8string json = u8R"({"name":"Alice","age":30,"isStudent":false,"scores":[95,98,87],"address":{"street":"123 Main St","city":"Anytown"}})";
-			Value v9(Object({
+			Value v(Object({
 				{ u8"name", std::make_unique<Value>(String{ u8"Alice" }) },
 				{ u8"age", std::make_unique<Value>(30.0) },
 				{ u8"isStudent", std::make_unique<Value>(false) },
@@ -339,17 +346,17 @@ namespace fms::json {
 					{ u8"city", std::make_unique<Value>(String{ u8"Anytown" }) }
 					})) }
 				}));
-			ensure(v9.type() == Type::Object);
-			ensure(v9[u8"name"].String_() == u8"Alice");
-			ensure(v9[u8"age"].Number() == 30.0);
-			ensure(v9[u8"isStudent"].Boolean() == false);
-			ensure(v9[u8"scores"].Array_().size() == 3);
-			ensure(v9[u8"scores"][0].Number() == 95.0);
-			ensure(v9[u8"scores"][1].Number() == 98.0);
-			ensure(v9[u8"scores"][2].Number() == 87.0);
-			ensure(v9[u8"address"].type() == Type::Object);
-			ensure(v9[u8"address"][u8"street"].String_() == u8"123 Main St");
-			ensure(v9[u8"address"][u8"city"].String_() == u8"Anytown");
+			ensure(v.type() == Type::Object);
+			ensure(v[u8"name"].String_() == u8"Alice");
+			ensure(v[u8"age"].Number() == 30.0);
+			ensure(v[u8"isStudent"].Boolean() == false);
+			ensure(v[u8"scores"].Array_().size() == 3);
+			ensure(v[u8"scores"][0].Number() == 95.0);
+			ensure(v[u8"scores"][1].Number() == 98.0);
+			ensure(v[u8"scores"][2].Number() == 87.0);
+			ensure(v[u8"address"].type() == Type::Object);
+			ensure(v[u8"address"][u8"street"].String_() == u8"123 Main St");
+			ensure(v[u8"address"][u8"city"].String_() == u8"Anytown");
 		}
 
 		return 0;
@@ -488,15 +495,32 @@ namespace fms::json {
 		// object
 		//	'{' ws '}'
 		//	'{' members '}'
+		// array
+		//	'[' ws ']'
+		// 	'[' elements ']'
+		// string
+		//	'"' characters '"'
 		/*
 		template<class Object, class T = char>
-		constexpr Object parse(view v)
+		constexpr Value parse(view v)
 		{
 			switch (*v) {
 				case '{':
-					return parse_object(v);
+					return parse_object(v); // error if not closed by '}'
 				case '[':
-					return parse_array(v);
+					return parse_array(v); // error if not closed by ']'
+				case '"':
+					return parse_string(v); // error if not closed by '"'
+				case optional sign followed by digit:
+					return parse_number(v);
+				case 't':
+					return parse_true(v);
+				case 'f':
+					return parse_false(v);
+				case 'n':
+					return parse_null(v);
+				default:
+					return error();
 			}
 			v.eat('{');
 			if (!v.ok()) {

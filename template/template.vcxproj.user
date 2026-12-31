@@ -6,7 +6,7 @@
     <LocalDebuggerCommandArgumentsHistory>"C:\Users\kal\source\repos\xlladdins\xll27\x64\Release\template.xll"|"C:\Users\keith\source\repos\xlladdins\xll27\x64\Release\template.xll"|</LocalDebuggerCommandArgumentsHistory>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
-    <LocalDebuggerCommandArgumentsHistory>"C:\Users\keith\source\repos\keithalewis\xll27\x64\Debug\template.xll"|"" /p "C:\Users\kal\source\repos\xlladdins\xll27\template\"|"C:\Users\keith\source\repos\xlladdins\xll27\x64\Debug\template.xll"|"C:\Users\kal\source\repos\xlladdins\xll27\x64\Debug\template.xll"|</LocalDebuggerCommandArgumentsHistory>
+    <LocalDebuggerCommandArgumentsHistory>"C:\Users\keith\source\repos\keithalewis\xll27\x64\Debug\template.xll"|"" /p "C:\Users\kal\source\repos\xlladdins\xll27\template\"|"C:\Users\kal\source\repos\xlladdins\xll27\x64\Debug\template.xll"|"C:\Users\keith\source\repos\xlladdins\xll27\x64\Debug\template.xll"|</LocalDebuggerCommandArgumentsHistory>
     <LocalDebuggerCommandArguments>"$(TargetPath)"</LocalDebuggerCommandArguments>
     <DebuggerFlavor>WindowsLocalDebugger</DebuggerFlavor>
   </PropertyGroup>
