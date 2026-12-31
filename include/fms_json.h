@@ -42,8 +42,8 @@ namespace fms::json {
 		String() : s() {}
 		String(const std::u8string& s) : s(s) {}
 		String(const std::string& s) : s(std::u8string{ s.begin(), s.end() }) {}
-		String(const char* s) : s(std::u8string{ s, s + strlen(s) }) {}
-		String(const char8_t* s) : s(std::u8string{ s, s + strlen(reinterpret_cast<const char*>(s)) }) {}
+		String(const char* s) : s(std::u8string{ s, s + std::strlen(s) }) {}
+		String(const char8_t* s) : s(std::u8string{ s, s + std::strlen(reinterpret_cast<const char*>(s)) }) {}
 		template<std::size_t N>
 		String(const char8_t(&s)[N]) : s(std::u8string{ s, s + N - 1 }) {}
 		template<std::size_t N>
@@ -368,9 +368,23 @@ namespace fms::json {
 		char8_t* v;
 		int len;
 	public:
-		constexpr view(char8_t* v, int len) : v(v), len(len) {}
+		constexpr view() 
+			: v(nullptr), len(0) 
+		{}
+		// null terminated string.
+		constexpr view(const char8_t* v) 
+			: v(const_cast<char8_t*>(v)), len(static_cast<int>(std::strlen(reinterpret_cast<const char*>(v))) ) 
+		{}
+		constexpr view(std::string_view sv) 
+			: v(const_cast<char8_t*>(reinterpret_cast<const char8_t*>(sv.data()))), len(static_cast<int>(sv.size())) 
+		{}
+		constexpr view(const char8_t* v, int len)
+			: v(const_cast<char8_t*>(v)), len(len) 
+		{}
 		template<size_t N>
-		constexpr view(char8_t(&v)[N]) : v(v), len(N - 1) {}
+		constexpr view(const char8_t(&v)[N]) 
+			: v(const_cast<char8_t*>(v)), len(N - 1) 
+		{}
 
 		// Parse error is indicated by negative length.
 		constexpr bool ok() const
@@ -389,14 +403,10 @@ namespace fms::json {
 			}
 			return *this;
 		}
-
-		constexpr char8_t& operator*() // dangerous???
-		{
-			return *v;
-		}
+		// Return the current character or 0 if parse error.
 		constexpr char8_t operator*() const
 		{
-			return *v;
+			return ok() ? *v : 0;
 		}
 
 		constexpr const char8_t* begin() const
@@ -407,7 +417,8 @@ namespace fms::json {
 		{
 			return v + std::abs(len);
 		}
-		constexpr std::basic_string_view<char8_t> string_view() const
+		// Works right with error messages.
+		constexpr std::basic_string_view<char8_t> str() const
 		{
 			return std::basic_string_view<char8_t>(v, std::abs(len));
 		}
@@ -415,19 +426,19 @@ namespace fms::json {
 		// increment by one UTF-8 codepoint
 		constexpr view& operator++()
 		{
-			if (*v < 0x80) {
+			if (len >= 1 &&	*v < 0x80) {
 				++v;
 				--len;
 			}
-			else if ((*v & 0xE0) == 0xC0) {
+			else if (len >= 2 && (*v & 0xE0) == 0xC0) {
 				v += 2;
 				len -= 2;
 			}
-			else if ((*v & 0xF0) == 0xE0) {
+			else if (len >= 3 && (*v & 0xF0) == 0xE0) {
 				v += 3;
 				len -= 3;
 			}
-			else if ((*v & 0xF8) == 0xF0) {
+			else if (len >= 4 && (*v & 0xF8) == 0xF0) {
 				v += 4;
 				len -= 4;
 			}
@@ -449,47 +460,56 @@ namespace fms::json {
 				error();
 				return *this;
 			}
-			while (len > 0 && n-- > 0) {
+			while (len > 0 && n--) {
 				++(*this);
+			}
+			if (n != 0) {
+				error();
 			}
 
 			return *this;
 		}
 
-		// Eat str if view start with str. Otherwise, set error.
-		constexpr view& eat_all(view str)
+		// Consume initial null terminated str.
+		constexpr view& eat(const char8_t* str)
 		{
-			if (len > 0 && string_view().substr(0, str.string_view().size()) == str.string_view()) {
-				v += str.string_view().size();
-				len -= static_cast<int>(str.string_view().size());
+			while (*str) {
+				if (len > 0 && *v == *str) {
+					++(*this);
+				}
+				else {
+					error();
+					break;
+				}
+				++str;
+			}
+			return *this;
+		}
+		constexpr view& eat_any(const char8_t* str)
+		{
+			if (len > 0 && view(str).str().contains(*v)) {
+				++(*this);
 			}
 			else {
 				error();
 			}
 			return *this;
 		}
-		constexpr view& eat_any(view str)
+		// Eat initial whitespace characters: space, tab, newline, carriage return.
+		constexpr view& trim()
 		{
-			if (len > 0 && str.string_view().contains(*v)) {
-				++(*this);
+			return eat_any(u8" \t\n\r");
+		}
+
+		Value parse_null()
+		{
+			if (eat(u8"null").ok()) {
+				return Value();
 			}
 			else {
 				error();
-			}
-			return *this;
-		}
-		constexpr view& eat_ws()
-		{
-			while (len > 0 && (*v == ' ' || *v == '\t' || *v == '\n' || *v == '\r')) {
-				++v;
-				--len;
-			}
-			return *this;
-		}
-
-		bool parse_null()
-		{
-			return len >= 4 && v[0] == 'n' && v[1] == 'u' && v[2] == 'l' && v[3] == 'l';
+				return Value();
+			}	
 		}
 
 		// object
@@ -542,13 +562,13 @@ namespace fms::json {
 		const char* b = reinterpret_cast<const char*>(v.begin());
 		const char* e = reinterpret_cast<const char*>(v.end());
 		auto [ptr, ec] = std::from_chars(b, e, result);
-		if (ec != std::errc()) {
+		if (ec == std::errc()) {
 			v += static_cast<int>(ptr - b);
 		}
 		else {
 			v.error();
 		}
-		v.eat_ws();
+		v.trim();
 
 		return result;
 	}

@@ -1,6 +1,7 @@
 #pragma once
 #include <bit>
 #include <cstdint>
+#include <flat_set>
 #include <limits>
 #include "xlargs.h"
 
@@ -39,12 +40,15 @@ namespace xll {
 
 	template<class T>
 	class handle {
-		// Convert handle in caller to pointer.
-		static T* cc()
+		static std::flat_set<T*> ptrs; // list of pointers to check for duplicates
+		// See if caller is a known handle and return pointer if so.
+		static T* lookup()
 		{
-			const OPER o = Excel(xlCoerce, Excel(xlfCaller));
+			XLOPER12 caller, coerce;
+			ensure(xlretSuccess == Excel12(xlfCaller, &caller, 0));
+			ensure(xlretSuccess == Excel12(xlCoerce, &coerce, 1, &caller));
 
-			return o.xltype == xltypeNum ? to_pointer<T>(o.val.num) : nullptr;
+			return coerce.xltype == xltypeNum ? to_pointer<T>(coerce.val.num) : nullptr;
 		}
 		static OPER name(T* p)
 		{
@@ -57,15 +61,16 @@ namespace xll {
 		explicit handle(T* ptr) 
 			: p(ptr) 
 		{
-			if (T* _p = cc()) {
-				OPER _name = name(_p);
-				// Evaluate to see if defined.
-				// delete to_pointer<T>(Excel(xlfEvaluate, _name).val.num);
-				// Undefine name.
+			ptrs.insert(p);
+			if (T* _p = lookup()) {
+				delete p;
 			}			
-			HANDLEX h = to_handle(p);
-			// Define name for h.
-			
+		}
+		explicit handle(HANDLEX h) : p(to_pointer<T>(h)) 
+		{
+			if (!ptrs.contains(p)) {
+				p = nullptr;
+			}
 		}
 		operator HANDLEX() const 
 		{ 
