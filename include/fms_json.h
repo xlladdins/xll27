@@ -6,10 +6,12 @@
 #define ensure assert
 #define FMS_JSON_DEFINED_ENSURE
 #endif
+#include <charconv>
 #include <cstring>
 #include <map>
 #include <memory>
 #include <string>
+#include <string_view>
 #include <type_traits>
 #include <utility>
 #include <variant>
@@ -19,12 +21,16 @@ namespace fms::json {
 
 	enum class Type {
 		Null,
-		Bool,
+		Boolean,
 		Number,
 		String,
 		Array,
 		Object
 	};
+
+	using Null = std::monostate;
+	using Boolean = bool;
+	using Number = double;
 
 	// JSON string is UTF-8 encoded. Use String to hold the string.
 	class String {
@@ -36,7 +42,7 @@ namespace fms::json {
 		String(const char* s) : s(std::u8string{ s, s + strlen(s) }) {}
 		String(const char8_t* s) : s(std::u8string{ s, s + strlen(reinterpret_cast<const char*>(s)) }) {}
 		template<std::size_t N>
-		String(const char8_t(&s)[N]) : s(std::u8string{s, s + N - 1}) {}
+		String(const char8_t(&s)[N]) : s(std::u8string{ s, s + N - 1 }) {}
 		template<std::size_t N>
 		String(const char(&s)[N]) : s(std::u8string{ s, s + N - 1 }) {}
 		String(const String&) = default;
@@ -61,20 +67,29 @@ namespace fms::json {
 	using Object = std::map<String, std::shared_ptr<Value>>;
 
 	class Value {
-		std::variant<std::monostate, bool, double, String, Array, Object> value;
-		// Create new unique_ptr<Value> for each member of o.
-		static Object copy(const Object& o)
+		std::variant<Null, Boolean, Number, String, Array, Object> value;
+
+		static decltype(value) clone(const decltype(value)& source)
 		{
-			Object copy;
-			for (const auto& [k, v] : o) {
-				copy.emplace(k, std::make_shared<Value>(*v));
-			}
-			return copy;
+			return std::visit([](const auto& item) -> decltype(value) {
+				using T = std::decay_t<decltype(item)>;
+				if constexpr (std::is_same_v<T, Object>) {
+					Object copy;
+					for (const auto& [k, v] : item) {
+						copy.emplace(k, std::make_shared<Value>(*v));
+					}
+					return copy;
+				}
+				else {
+					return item;
+				}
+				}, source);
 		}
+
 	public:
 		Value() : value() {}
-		explicit Value(bool b) : value(b) {}
-		explicit Value(double d) : value(d) {}
+		explicit Value(Boolean b) : value(b) {}
+		explicit Value(Number d) : value(d) {}
 		explicit Value(String s) : value(std::move(s)) {}
 		explicit Value(Array a) : value(std::move(a)) {}
 		//Value(std::initializer_list<Value> il) : value(Array{ il }) {}
@@ -88,23 +103,9 @@ namespace fms::json {
 			}
 		}
 		*/
-		using Variant = std::variant<std::monostate, bool, double, String, Array, Object>;
-
-		static Variant copyVariant(const Variant& source)
-		{
-			return std::visit([](const auto& item) -> Variant {
-				using T = std::decay_t<decltype(item)>;
-				if constexpr (std::is_same_v<T, Object>) {
-					return copy(item);
-				}
-				else {
-					return item;
-				}
-			}, source);
-		}
 
 		Value(const Value& other)
-			: value(copyVariant(other.value))
+			: value(clone(other.value))
 		{}
 		Value& operator=(const Value& other)
 		{
@@ -132,7 +133,7 @@ namespace fms::json {
 			switch (type()) {
 			case Type::Null:
 				return true;
-			case Type::Bool:
+			case Type::Boolean:
 				return Boolean() == other.Boolean();
 			case Type::Number:
 				return Number() == other.Number();
@@ -161,7 +162,7 @@ namespace fms::json {
 		Type type() const
 		{
 			if (std::holds_alternative<std::monostate>(value)) return Type::Null;
-			if (std::holds_alternative<bool>(value)) return Type::Bool;
+			if (std::holds_alternative<bool>(value)) return Type::Boolean;
 			if (std::holds_alternative<double>(value)) return Type::Number;
 			if (std::holds_alternative<String>(value)) return Type::String;
 			if (std::holds_alternative<Array>(value)) return Type::Array;
@@ -178,7 +179,7 @@ namespace fms::json {
 		{
 			return std::get<bool>(value);
 		}
-		double Number() const
+		Number Number() const
 		{
 			return std::get<double>(value);
 		}
@@ -206,88 +207,156 @@ namespace fms::json {
 
 	inline int Value_test()
 	{
-		Value v1;
-		ensure(v1.type() == Type::Null);
-		v1.Null();
+		{
+			Value v;
+			Value v_{ v };
+			ensure(v_ == v);
+			v = v_;
+			ensure(!(v_ != v));
 
-		Value v2(true);
-		Value v2_(v2);
-		ensure(v2_ == v2);
-		v2 = v2_;
-		ensure(!(v2 != v2_));
-		ensure(v2.type() == Type::Bool);
-		ensure(v2.Boolean() == true);
+			ensure(v.type() == Type::Null);
+			v.Null();
+		}
+		{
+			Value v(true);
+			Value v_(v);
+			ensure(v_ == v);
+			v = v_;
+			ensure(!(v != v_));
+			ensure(v.type() == Type::Boolean);
+			ensure(v.Boolean() == true);
+		}
+		{
+			Value v(false);
+			Value v_{ v };
+			ensure(v_ == v);
+			v = v_;
+			ensure(!(v != v_));	
 
-		Value v3(3.14);
-		ensure(v3.type() == Type::Number);
-		ensure(v3.Number() == 3.14);
+			ensure(v.type() == Type::Boolean);
+			ensure(v.Boolean() == false);
+		}
+		{
+			Value v(3.14);
+			Value v_{ v };
+			ensure(v_ == v);
+			v = v_;
+			ensure(!(v != v_));
 
-		Value v4(String{ u8"Hello, World!" });
-		ensure(v4.type() == Type::String);
-		ensure(v4.String_() == u8"Hello, World!");
-		Value v4_(v4);
-		ensure(v4_ == v4);
-		v4 = v4_;
-		ensure(!(v4 != v4_));
+			ensure(v.type() == Type::Number);
+			ensure(v.Number() == 3.14);
+		}
+		{
+			Value v(String{ u8"Hello, World!" });
+			Value v_(v);
+			ensure(v_ == v);
+			v = v_;
+			ensure(!(v != v_));
+	
+			ensure(v.type() == Type::String);
+			ensure(v.String_() == u8"Hello, World!");
+		}
+		{
+			Value v(String{ "Hello, World!" });
+			Value v_(v);
+			ensure(v_ == v);
+			v = v_;
+			ensure(!(v != v_));
 
-		Array values;
-		values.emplace_back(1.0);
-		values.emplace_back(2.0);
-		values.emplace_back(3.0);
-		Value v5(std::move(values));
-		ensure(v5.type() == Type::Array);
-		ensure(v5.Array_().size() == 3);
-		ensure(v5[0].Number() == 1.0);
-		ensure(v5[1].Number() == 2.0);
-		ensure(v5[2].Number() == 3.0);
-		Value v5_(v5);
-		ensure(v5_ == v5);
-		v5 = v5_;
-		ensure(!(v5 != v5_));
+			ensure(v.type() == Type::String);
+			ensure(v.String_() == "Hello, World!");
+		}
+		{
+			Array values;
+			values.emplace_back(1.0);
+			values.emplace_back(2.0);
+			values.emplace_back(3.0);
+			Value v(std::move(values));
+			Value v_(v);
+			ensure(v_ == v);
+			v = v_;
 
-		Array scores;
-		scores.emplace_back(95.0);
-		scores.emplace_back(98.0);
-		Object person;
-		person.emplace(u8"name", std::make_unique<Value>(String{ u8"Ada" }));
-		person.emplace(u8"active", std::make_unique<Value>(true));
-		person.emplace(u8"scores", std::make_unique<Value>(std::move(scores)));
-		Value v6(std::move(person));
-		ensure(v6.type() == Type::Object);
-		ensure(v6[u8"name"].String_() == u8"Ada");
-		ensure(v6[u8"active"].Boolean() == true);
-		ensure(v6[u8"scores"].Array_().size() == 2);
-		ensure(v6[u8"scores"][0].Number() == 95.0);
-		ensure(v6[u8"scores"][1].Number() == 98.0);
-		Value v6_(v6);
-		ensure(v6_ == v6);
-		v6 = v6_;
-		ensure(!(v6 != v6_));
+			ensure(!(v != v_));
+			ensure(v.type() == Type::Array);
+			ensure(v.Array_().size() == 3);
+			ensure(v[0].Number() == 1.0);
+			ensure(v[1].Number() == 2.0);
+			ensure(v[2].Number() == 3.0);
+			}
+		{
+			Array scores;
+			scores.emplace_back(95.0);
+			scores.emplace_back(98.0);
+			Object person;
+			person.emplace(u8"name", std::make_unique<Value>(String{ u8"Ada" }));
+			person.emplace(u8"active", std::make_unique<Value>(true));
+			person.emplace(u8"scores", std::make_unique<Value>(std::move(scores)));
+			Value v(std::move(person));
+			ensure(v.type() == Type::Object);
+			ensure(v[u8"name"].String_() == u8"Ada");
+			ensure(v[u8"active"].Boolean() == true);
+			ensure(v[u8"scores"].Array_().size() == 2);
+			ensure(v[u8"scores"][0].Number() == 95.0);
+			ensure(v[u8"scores"][1].Number() == 98.0);
+			Value v_(v);
+			ensure(v_ == v);
+			v = v_;
+			ensure(!(v != v_));
 
-		Value v7(std::move(v6));
-		ensure(v7.type() == Type::Object);
-		ensure(v7[u8"name"].String_() == u8"Ada");
-		ensure(v7[u8"active"].Boolean() == true);
-		ensure(v7[u8"scores"].Array_().size() == 2);
-		ensure(v7[u8"scores"][0].Number() == 95.0);
-		ensure(v7[u8"scores"][1].Number() == 98.0);
-		Value v7_(v7);
-		ensure(v7_ == v7);
-		v7 = v7_;
-		ensure(!(v7 != v7_));
+			Value v1(std::move(v));
+			Value v1_(v1);
+			ensure(v1_ == v1);
+			v1 = v1_;
+			ensure(!(v1 != v1_));
 
-		Value v8(Object({ { u8"key1", std::make_unique<Value>(1.0) },{ u8"key2", std::make_unique<Value>(2.0) } }));
-		ensure(v8.type() == Type::Object);
-		ensure(v8[u8"key1"].Number() == 1.0);
-		ensure(v8[u8"key2"].Number() == 2.0);
-		Value v8_(v8);
-		ensure(v8_ == v8);
-		v8 = v8_;
-		ensure(!(v8 != v8_));
+			ensure(v1.type() == Type::Object);
+			ensure(v1[u8"name"].String_() == u8"Ada");
+			ensure(v1[u8"active"].Boolean() == true);
+			ensure(v1[u8"scores"].Array_().size() == 2);
+			ensure(v1[u8"scores"][0].Number() == 95.0);
+			ensure(v1[u8"scores"][1].Number() == 98.0);
+		}
+		{
+			Value v(Object({ { u8"key1", std::make_unique<Value>(1.0) },{ u8"key2", std::make_unique<Value>(2.0) } }));
+			Value v_(v);
+			ensure(v_ == v);
+			v = v_;
+			ensure(!(v != v_));
+
+			ensure(v.type() == Type::Object);
+			ensure(v[u8"key1"].Number() == 1.0);
+			ensure(v[u8"key2"].Number() == 2.0);
+		}
+		{
+			std::u8string json = u8R"({"name":"Alice","age":30,"isStudent":false,"scores":[95,98,87],"address":{"street":"123 Main St","city":"Anytown"}})";
+			Value v9(Object({
+				{ u8"name", std::make_unique<Value>(String{ u8"Alice" }) },
+				{ u8"age", std::make_unique<Value>(30.0) },
+				{ u8"isStudent", std::make_unique<Value>(false) },
+				{ u8"scores", std::make_unique<Value>(Array{ Value(95.0), Value(98.0), Value(87.0) }) },
+				{ u8"address", std::make_unique<Value>(Object({
+					{ u8"street", std::make_unique<Value>(String{ u8"123 Main St" }) },
+					{ u8"city", std::make_unique<Value>(String{ u8"Anytown" }) }
+					})) }
+				}));
+			ensure(v9.type() == Type::Object);
+			ensure(v9[u8"name"].String_() == u8"Alice");
+			ensure(v9[u8"age"].Number() == 30.0);
+			ensure(v9[u8"isStudent"].Boolean() == false);
+			ensure(v9[u8"scores"].Array_().size() == 3);
+			ensure(v9[u8"scores"][0].Number() == 95.0);
+			ensure(v9[u8"scores"][1].Number() == 98.0);
+			ensure(v9[u8"scores"][2].Number() == 87.0);
+			ensure(v9[u8"address"].type() == Type::Object);
+			ensure(v9[u8"address"][u8"street"].String_() == u8"123 Main St");
+			ensure(v9[u8"address"][u8"city"].String_() == u8"Anytown");
+		}
 
 		return 0;
 	}
 
+	// Contiguous array  of UTF-8 characters. The length is negative if there is a parse error.
+	// Parsing modifies the view to point to the next character after the parsed value.
 	class view {
 		char8_t* v;
 		int len;
@@ -301,7 +370,10 @@ namespace fms::json {
 		{
 			return len > 0;
 		}
-
+		constexpr operator bool() const
+		{
+			return ok();
+		}
 		// Turn ok into error. Leave error as error. 
 		constexpr view& error()
 		{
@@ -311,12 +383,88 @@ namespace fms::json {
 			return *this;
 		}
 
-		// Consume a character if it matches c. Otherwise set error.
-		constexpr view& eat(char8_t c)
+		constexpr char8_t& operator*() // dangerous???
 		{
-			if (len > 0 && *v == c) {
+			return *v;
+		}
+		constexpr char8_t operator*() const
+		{
+			return *v;
+		}
+
+		constexpr const char8_t* begin() const
+		{
+			return v;
+		}
+		constexpr const char8_t* end() const
+		{
+			return v + std::abs(len);
+		}
+		constexpr std::basic_string_view<char8_t> string_view() const
+		{
+			return std::basic_string_view<char8_t>(v, std::abs(len));
+		}
+
+		// increment by one UTF-8 codepoint
+		constexpr view& operator++()
+		{
+			if (*v < 0x80) {
 				++v;
 				--len;
+			}
+			else if ((*v & 0xE0) == 0xC0) {
+				v += 2;
+				len -= 2;
+			}
+			else if ((*v & 0xF0) == 0xE0) {
+				v += 3;
+				len -= 3;
+			}
+			else if ((*v & 0xF8) == 0xF0) {
+				v += 4;
+				len -= 4;
+			}
+			else {
+				error();
+			}
+
+			return *this;
+		}
+		constexpr view operator++(int)
+		{
+			view tmp(*this);
+			++(*this);
+			return tmp;
+		}
+		constexpr view& operator+=(int n)
+		{
+			if (n < 0) {
+				error();
+				return *this;
+			}
+			while (len > 0 && n-- > 0) {
+				++(*this);
+			}
+
+			return *this;
+		}
+
+		// Eat str if view start with str. Otherwise, set error.
+		constexpr view& eat_all(view str)
+		{
+			if (len > 0 && string_view().substr(0, str.string_view().size()) == str.string_view()) {
+				v += str.string_view().size();
+				len -= static_cast<int>(str.string_view().size());
+			}
+			else {
+				error();
+			}
+			return *this;
+		}
+		constexpr view& eat_any(view str)
+		{
+			if (len > 0 && str.string_view().contains(*v)) {
+				++(*this);
 			}
 			else {
 				error();
@@ -342,8 +490,14 @@ namespace fms::json {
 		//	'{' members '}'
 		/*
 		template<class Object, class T = char>
-		constexpr Object parse_object(view v)
+		constexpr Object parse(view v)
 		{
+			switch (*v) {
+				case '{':
+					return parse_object(v);
+				case '[':
+					return parse_array(v);
+			}
 			v.eat('{');
 			if (!v.ok()) {
 				return Object{v.error()};
@@ -355,6 +509,45 @@ namespace fms::json {
 		*/
 
 	};
+
+	inline Number parse_number(view& v)
+	{
+		// TODO: Implement proper number parsing using std::from_chars.
+		Number result = std::numeric_limits<double>::quiet_NaN();
+
+		const char* b = reinterpret_cast<const char*>(v.begin());
+		const char* e = reinterpret_cast<const char*>(v.end());
+		auto [ptr, ec] = std::from_chars(b, e, result);
+		if (ec != std::errc()) {
+			v += static_cast<int>(ptr - b);
+		}
+		else {
+			v.error();
+		}
+		v.eat_ws();
+
+		return result;
+	}
+	inline Object parse_object(view& /*v*/)
+	{
+		Object object;
+		/*v.eat_all(view(u8"{"));
+		if (!v.ok()) {
+			return obj;
+		}
+		v.eat_ws();
+		// parse_member(v)
+		if (v.ok() && *v == u8'}') {
+			++v;
+			return obj;
+		}
+		while (v.ok()) {
+			v.eat_ws();
+			String key;
+			if (*v == u8'"') {
+		*/
+		return object;
+	}
 
 
 } // namespace fms
