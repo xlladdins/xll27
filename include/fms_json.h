@@ -1,13 +1,7 @@
 // fms_json.h - JSON serialization and deserialization
 // Copyright (c) KALX, LLC. All rights reserved. No warranty made.
-
 // https://www.json.org/json-en.html
 #pragma once
-#include <cassert>
-#ifndef ensure
-#define ensure assert
-#define FMS_JSON_DEFINED_ENSURE
-#endif
 #include <charconv>
 #include <cstdlib>
 #include <cstring>
@@ -21,6 +15,7 @@
 #include <variant>
 #include <vector>
 #include "fms_view.h"
+#include "fms_error.h"
 
 namespace fms::json {
 
@@ -37,34 +32,7 @@ namespace fms::json {
 	using Null = std::monostate;
 	using Boolean = bool;
 	using Number = double;
-
-	// A JSON string is UTF-8 encoded.
-	class String {
-		std::u8string s;
-	public:
-		String() : s() {}
-		String(const std::u8string& s) : s(s) {}
-		String(const std::string& s) : s(std::u8string{ s.begin(), s.end() }) {}
-		String(const char* s) : s(std::u8string{ s, s + std::strlen(s) }) {}
-		String(const char8_t* s) : s(std::u8string{ s, s + std::strlen(reinterpret_cast<const char*>(s)) }) {}
-		template<std::size_t N>
-		String(const char8_t(&s)[N]) : s(std::u8string{ s, s + N - 1 }) {}
-		template<std::size_t N>
-		String(const char(&s)[N]) : s(std::u8string{ s, s + N - 1 }) {}
-		String(const String&) = default;
-
-		String(String&&) = default;
-		String& operator=(const String&) = default;
-		String& operator=(String&&) = default;
-		~String() = default;
-
-		auto operator<=>(const String&) const = default;
-
-		const std::u8string& str() const
-		{
-			return s;
-		}
-	};
+	using String = std::string;
 
 	class Value;
 
@@ -74,7 +42,7 @@ namespace fms::json {
 	using Object = std::map<String, std::shared_ptr<Value>>;
 
 	class Value {
-		std::variant<Object,Array,String,Number,Boolean,Null> value;
+		std::variant<Object, Array, String, Number, Boolean, Null> value;
 
 		// Clone a Value by creating a deep copy of its contents.
 		static decltype(value) clone(const decltype(value)& source)
@@ -91,11 +59,11 @@ namespace fms::json {
 				else {
 					return item;
 				}
-			}, source);
+				}, source);
 		}
 
 	public:
-		Value() : value() {} // default to Null/std::monostate
+		Value() : value(std::monostate{}) {} // default to Null/std::monostate
 		explicit Value(Boolean b) : value(b) {}
 		explicit Value(Number d) : value(d) {}
 		explicit Value(String s) : value(std::move(s)) {}
@@ -149,7 +117,7 @@ namespace fms::json {
 				return String_() == other.String_();
 			case Type::Array:
 				return Array_() == other.Array_();
-			case Type::Object: 
+			case Type::Object:
 			{
 				const Object& lhs = Object_();
 				const Object& rhs = other.Object_();
@@ -181,9 +149,9 @@ namespace fms::json {
 			throw std::bad_variant_access();
 		}
 
-		void Null()
+		bool Null()
 		{
-			ensure(std::holds_alternative<std::monostate>(value));
+			return std::holds_alternative<std::monostate>(value);
 		}
 		bool Boolean() const
 		{
@@ -241,7 +209,7 @@ namespace fms::json {
 			Value v_{ v };
 			ensure(v_ == v);
 			v = v_;
-			ensure(!(v != v_));	
+			ensure(!(v != v_));
 
 			ensure(v.type() == Type::Boolean);
 			ensure(v.Boolean() == false);
@@ -255,16 +223,6 @@ namespace fms::json {
 
 			ensure(v.type() == Type::Number);
 			ensure(v.Number() == 3.14);
-		}
-		{
-			Value v(String{ u8"Hello, World!" });
-			Value v_(v);
-			ensure(v_ == v);
-			v = v_;
-			ensure(!(v != v_));
-	
-			ensure(v.type() == Type::String);
-			ensure(v.String_() == u8"Hello, World!");
 		}
 		{
 			Value v(String{ "Hello, World!" });
@@ -292,22 +250,22 @@ namespace fms::json {
 			ensure(v[0].Number() == 1.0);
 			ensure(v[1].Number() == 2.0);
 			ensure(v[2].Number() == 3.0);
-			}
+		}
 		{
 			Array scores;
 			scores.emplace_back(95.0);
 			scores.emplace_back(98.0);
 			Object person;
-			person.emplace(u8"name", std::make_unique<Value>(String{ u8"Ada" }));
-			person.emplace(u8"active", std::make_unique<Value>(true));
-			person.emplace(u8"scores", std::make_unique<Value>(std::move(scores)));
+			person.emplace("name", std::make_unique<Value>(String{ "Ada" }));
+			person.emplace("active", std::make_unique<Value>(true));
+			person.emplace("scores", std::make_unique<Value>(std::move(scores)));
 			Value v(std::move(person));
 			ensure(v.type() == Type::Object);
-			ensure(v[u8"name"].String_() == u8"Ada");
-			ensure(v[u8"active"].Boolean() == true);
-			ensure(v[u8"scores"].Array_().size() == 2);
-			ensure(v[u8"scores"][0].Number() == 95.0);
-			ensure(v[u8"scores"][1].Number() == 98.0);
+			ensure(v["name"].String_() == "Ada");
+			ensure(v["active"].Boolean() == true);
+			ensure(v["scores"].Array_().size() == 2);
+			ensure(v["scores"][0].Number() == 95.0);
+			ensure(v["scores"][1].Number() == 98.0);
 			Value v_(v);
 			ensure(v_ == v);
 			v = v_;
@@ -320,57 +278,57 @@ namespace fms::json {
 			ensure(!(v1 != v1_));
 
 			ensure(v1.type() == Type::Object);
-			ensure(v1[u8"name"].String_() == u8"Ada");
-			ensure(v1[u8"active"].Boolean() == true);
-			ensure(v1[u8"scores"].Array_().size() == 2);
-			ensure(v1[u8"scores"][0].Number() == 95.0);
-			ensure(v1[u8"scores"][1].Number() == 98.0);
+			ensure(v1["name"].String_() == "Ada");
+			ensure(v1["active"].Boolean() == true);
+			ensure(v1["scores"].Array_().size() == 2);
+			ensure(v1["scores"][0].Number() == 95.0);
+			ensure(v1["scores"][1].Number() == 98.0);
 		}
 		{
-			Value v(Object({ { u8"key1", std::make_unique<Value>(1.0) },{ u8"key2", std::make_unique<Value>(2.0) } }));
+			Value v(Object({ { "key1", std::make_unique<Value>(1.0) },{ "key2", std::make_unique<Value>(2.0) } }));
 			Value v_(v);
 			ensure(v_ == v);
 			v = v_;
 			ensure(!(v != v_));
 
 			ensure(v.type() == Type::Object);
-			ensure(v[u8"key1"].Number() == 1.0);
-			ensure(v[u8"key2"].Number() == 2.0);
+			ensure(v["key1"].Number() == 1.0);
+			ensure(v["key2"].Number() == 2.0);
 		}
 		{
-			std::u8string json = u8R"({"name":"Alice","age":30,"isStudent":false,"scores":[95,98,87],"address":{"street":"123 Main St","city":"Anytown"}})";
+			std::string json = R"({"name":"Alice","age":30,"isStudent":false,"scores":[95,98,87],"address":{"street":"123 Main St","city":"Anytown"}})";
 			Value v(Object({
-				{ u8"name", std::make_unique<Value>(String{ u8"Alice" }) },
-				{ u8"age", std::make_unique<Value>(30.0) },
-				{ u8"isStudent", std::make_unique<Value>(false) },
-				{ u8"scores", std::make_unique<Value>(Array{ Value(95.0), Value(98.0), Value(87.0) }) },
-				{ u8"address", std::make_unique<Value>(Object({
-					{ u8"street", std::make_unique<Value>(String{ u8"123 Main St" }) },
-					{ u8"city", std::make_unique<Value>(String{ u8"Anytown" }) }
+				{ "name", std::make_unique<Value>(String{ "Alice" }) },
+				{ "age", std::make_unique<Value>(30.0) },
+				{ "isStudent", std::make_unique<Value>(false) },
+				{ "scores", std::make_unique<Value>(Array{ Value(95.0), Value(98.0), Value(87.0) }) },
+				{ "address", std::make_unique<Value>(Object({
+					{ "street", std::make_unique<Value>(String{ "123 Main St" }) },
+					{ "city", std::make_unique<Value>(String{ "Anytown" }) }
 					})) }
 				}));
 			ensure(v.type() == Type::Object);
-			ensure(v[u8"name"].String_() == u8"Alice");
-			ensure(v[u8"age"].Number() == 30.0);
-			ensure(v[u8"isStudent"].Boolean() == false);
-			ensure(v[u8"scores"].Array_().size() == 3);
-			ensure(v[u8"scores"][0].Number() == 95.0);
-			ensure(v[u8"scores"][1].Number() == 98.0);
-			ensure(v[u8"scores"][2].Number() == 87.0);
-			ensure(v[u8"address"].type() == Type::Object);
-			ensure(v[u8"address"][u8"street"].String_() == u8"123 Main St");
-			ensure(v[u8"address"][u8"city"].String_() == u8"Anytown");
+			ensure(v["name"].String_() == "Alice");
+			ensure(v["age"].Number() == 30.0);
+			ensure(v["isStudent"].Boolean() == false);
+			ensure(v["scores"].Array_().size() == 3);
+			ensure(v["scores"][0].Number() == 95.0);
+			ensure(v["scores"][1].Number() == 98.0);
+			ensure(v["scores"][2].Number() == 87.0);
+			ensure(v["address"].type() == Type::Object);
+			ensure(v["address"]["street"].String_() == "123 Main St");
+			ensure(v["address"]["city"].String_() == "Anytown");
 		}
 
 		return 0;
 	}
 
-	inline Number _Number(view& v)
+	inline Number _Number(view& v) noexcept
 	{
 		Number result = std::numeric_limits<double>::quiet_NaN();
 
-		const char* b = reinterpret_cast<const char*>(v.begin());
-		const char* e = reinterpret_cast<const char*>(v.end());
+		const char* b = reinterpret_cast<const char*>(std::to_address(v.begin()));
+		const char* e = reinterpret_cast<const char*>(std::to_address(v.end()));
 		auto [p, ec] = std::from_chars(b, e, result);
 		if (ec == std::errc()) {
 			v += static_cast<int>(p - b);
@@ -381,68 +339,122 @@ namespace fms::json {
 
 		return result;
 	}
-
+	// string: '"' characters '"'
 	inline String _String(view& v)
 	{
-		static const std::basic_string_view<char8_t> hex = u8"0123456789abcdefABCDEF";
-		static const std::basic_string_view<char8_t> control = u8"\"\\/\b\f\n\r\t";
+		String result;
 
-		ensure(v.eat(u8"\"").ok());
-		const char8_t* start = v.begin();
-		while (v.ok() && *v != u8'"') {
-			if (*v == u8'\\') {
+		auto append_codepoint = [&](unsigned int codepoint) {
+			if (codepoint <= 0x7F) {
+				result.push_back(static_cast<char>(codepoint));
+			}
+			else if (codepoint <= 0x7FF) {
+				result.push_back(static_cast<char>(0xC0 | (codepoint >> 6)));
+				result.push_back(static_cast<char>(0x80 | (codepoint & 0x3F)));
+			}
+			else if (codepoint <= 0xFFFF) {
+				result.push_back(static_cast<char>(0xE0 | (codepoint >> 12)));
+				result.push_back(static_cast<char>(0x80 | ((codepoint >> 6) & 0x3F)));
+				result.push_back(static_cast<char>(0x80 | (codepoint & 0x3F)));
+			}
+			else {
+				result.push_back(static_cast<char>(0xF0 | (codepoint >> 18)));
+				result.push_back(static_cast<char>(0x80 | ((codepoint >> 12) & 0x3F)));
+				result.push_back(static_cast<char>(0x80 | ((codepoint >> 6) & 0x3F)));
+				result.push_back(static_cast<char>(0x80 | (codepoint & 0x3F)));
+			}
+		};
+
+		ensure(v.eat("\""));
+		while (v.ok()) {
+			if (*v == '"') {
 				++v;
-				if (control.contains(*v)) {
-					++v;
+				return result;
+			}
+			if (*v == '\\') {
+				++v;
+				ensure(v.ok());
+				if (*v == '\\') {
+					++v; result.push_back('\\');
 				}
-				else if (*v == u8'u') {
+				else if (*v == '"') {
+					++v;  result.push_back('"');
+				}
+				else if (*v == '/') {
+					++v; result.push_back('/');
+				}
+				else if (*v == 'b') {
+					++v; result.push_back('\b');
+				}
+				else if (*v == 'f') {
+					++v; result.push_back('\f');
+				}
+				else if (*v == 'n') {
+					++v; result.push_back('\n');
+				}
+				else if (*v == 'r') {
+					++v; result.push_back('\r');
+				}
+				else if (*v == 't') {
+					++v; result.push_back('\t');
+				}
+				else if (*v == 'u') {
 					++v;
-					for (int i = 0; i < 4; ++i) {
-						if (!hex.contains(*v)) {
-							v.error();
-							break;
-						}
-						++v;
-					}
+					unsigned int cp = v.read_hex4();
+					ensure(v);
+					append_codepoint(cp);
+					break;
+				}
+				else {
+					v.error();
 				}
 			}
-			++v;
+			else {
+				result.push_back(*v++);
+			}
 		}
-		const char8_t* end = v.begin();
-		ensure(v.eat(u8"\"").ok());
-
-		return String(std::u8string{ start, end });
+		return result;
 	}
 
 	Value _Value(view& v);
 
+	// element: ws value ws
+	inline Value _Element(view& v)
+	{
+		v.trim();
+		Value value = _Value(v);
+		ensure(v);
+		v.trim();
+		return value;
+	}
+
+	// array: '[' ws ']' | '[' elements ']'
+	// elements: element | element ',' elements
 	inline Array _Array(view& v)
 	{
 		Array array;
 
+		ensure(v.eat("["));
 		v.trim();
-		if (*v == u8']') {
+		if (*v == ']') {
 			++v;
 			return array;
 		}
-
-		while (v.ok()) {
-			array.emplace_back(_Value(v));
-			ensure(v.ok());
-			v.trim();
-			if (*v == u8']') {
+		while (v) {
+			array.emplace_back(_Element(v));
+			ensure(v);
+			if (*v == ']') {
 				++v;
 				break;
 			}
-			ensure(*v == u8',');
-			++v;
-			v.trim();
-			ensure(v.ok() && *v != u8']');
+			ensure(v.eat(","));
 		}
 
 		return array;
 	}
 
+	// member: ws string ws ':' element
+	// element: ws value ws
 	inline Member _Member(view& v)
 	{
 		String key;
@@ -450,82 +462,79 @@ namespace fms::json {
 
 		v.trim();
 		key = _String(v);
-		ensure(v.ok());
+		ensure(v);
 		v.trim();
-		ensure(v.eat(u8":").ok());
-		value = _Value(v);
-		ensure(v.ok());
+		ensure(v.eat(":"));
+		value = _Element(v);
+		ensure(v);
 
 		return Member{ std::move(key), std::move(value) };
 	}
 
+	// object: '{' ws '}' | '{' members '}'
 	inline Object _Object(view& v)
 	{
 		Object object;
 
+		ensure(v.eat("{"));
 		v.trim();
-		if (*v == u8'}') {
+
+		if (*v == '}') {
 			++v;
 			return object;
 		}
 
-		while (v.ok()) {
+		while (v) {
 			const auto [key, val] = _Member(v);
-			ensure(v.ok());
+			ensure(v);
 			object[key] = std::make_shared<Value>(std::move(val));
 
 			v.trim();
-			if (*v == u8'}') {
+			if (*v == '}') {
 				++v;
 				break;
 			}
-			ensure(*v == u8',');
+			ensure(*v == ',');
 			++v;
 			v.trim();
-			ensure(v.ok() && *v != u8'}');
+			ensure(v && *v != '}');
 		}
 
 		return object;
 	}
 
+	// value: object | array | string | number | "true" | "false" | "null"
 	Value _Value(view& v)
 	{
-		static const std::basic_string_view<char8_t> digits = u8"0123456789";
+		static const std::string_view digits = "0123456789";
 
 		v.trim();
 
-		if (*v == u8'{') {
-			++v;
+		if (*v == '{') {
 			return Value(_Object(v));
 		}
-		if (*v == u8'[') {
-			++v;
+		if (*v == '[') {
 			return Value(_Array(v));
 		}
-		if (*v == u8'"') {
+		if (*v == '"') {
 			return Value(_String(v));
 		}
-
-		view literal = v;
-		if (literal.eat(u8"null").ok()) {
-			v = literal;
-			return Value();
-		}
-		literal = v;
-		if (literal.eat(u8"false").ok()) {
-			v = literal;
-			return Value(false);
-		}
-		literal = v;
-		if (literal.eat(u8"true").ok()) {
-			v = literal;
-			return Value(true);
-		}
-		if (*v == u8'-' || digits.contains(*v)) {
+		if (*v == '-' || digits.contains(*v)) {
 			return Value(_Number(v));
 		}
-
-		v.error();
+		if (v.starts_with("null")) {
+			v.eat("null");
+			return Value();
+		}
+		if (v.starts_with("false")) {
+			v.eat("false");
+			return Value(false);
+		}
+		if (v.starts_with("true")) {
+			v.eat("true");
+			return Value(true);
+		}
+		ensure(!v.error());
 		return Value();
 	}
 
@@ -533,31 +542,42 @@ namespace fms::json {
 	inline int test_Value()
 	{
 		{
-			view input(u8"null");
+			view input("null");
 			Value v = _Value(input);
 			ensure(v.type() == Type::Null);
 		}
 		{
-			view input(u8"true");
+			view input("true");
 			Value v = _Value(input);
 			ensure(v.type() == Type::Boolean);
 			ensure(v.Boolean() == true);
 		}
 		{
-			view input(u8"false");
+			view input("false");
 			Value v = _Value(input);
 			ensure(v.type() == Type::Boolean);
 			ensure(v.Boolean() == false);
 		}
 		{
-			view input(u8R"([1,2,{"active":true},"hello\nworld"])");
+			view input(R"([1,2,{"active":true},"hello\nworld"])");
 			Value v = _Value(input);
 			ensure(v.type() == Type::Array);
 			ensure(v.Array_().size() == 4);
 			ensure(v[0].Number() == 1.0);
 			ensure(v[1].Number() == 2.0);
-			ensure(v[2][u8"active"].Boolean() == true);
-			ensure(v[3].String_().str() == u8"hello\nworld");
+			ensure(v[2]["active"].Boolean() == true);
+			ensure(v[3].String_() == "hello\nworld");
+		}
+		{
+			view input(R"("quote: \" slash: \/ backslash: \\ \b \f\n\r\t \u00E9\uD83D\uDE00")");
+			String value = _String(input);
+			ensure(input == "quote: \" slash: / backslash: \\ \b \f\n\r\t \u00E9\U0001F600");
+			ensure(input.size() == 0);
+		}
+		{
+			view input(R"("\q")");
+			_String(input);
+			ensure(!input.ok());
 		}
 		return 0;
 	}

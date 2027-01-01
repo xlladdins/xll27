@@ -1,4 +1,5 @@
 // fms_view.h - Contiguous array of UTF-8 characters with parse error handling.
+// Copyright (c) KALX, LLC. All rights reserved. No warranty made.
 // The length is negative if there is a parse error.
 // Parsing modifies the view to point to the next character after the parsed value.
 #include <algorithm>
@@ -9,10 +10,8 @@
 
 namespace fms {
 
-	// Some not yet constexpr functions
-	
 	// Number of bytes in a UTF-8 codepoint.
-	constexpr int utf8bytes(const char8_t* p) noexcept
+	constexpr int utf8bytes(const char* p) noexcept
 	{
 		if (!p || !*p) return 0;
 		return (*p < 0x80) ? 1
@@ -23,64 +22,49 @@ namespace fms {
 	}
 #ifdef _DEBUG
 	static_assert(0 == utf8bytes(nullptr));
-	static_assert(0 == utf8bytes(u8""));
-	static_assert(1 == utf8bytes(u8"A"));
-	static_assert(2 == utf8bytes(u8"é")); // C3 A9
-	static_assert(3 == utf8bytes(u8"€")); // E2 82 AC
-	static_assert(4 == utf8bytes(u8"😀")); // F0 9F 98 80
+	static_assert(0 == utf8bytes(""));
+	static_assert(1 == utf8bytes("A"));
+	static_assert(2 == utf8bytes("é")); // C3 A9
+	static_assert(3 == utf8bytes("€")); // E2 82 AC
+	static_assert(4 == utf8bytes("😀")); // F0 9F 98 80
 #endif // _DEBUG
 
-	// constexpr nul
-	// l terminated string length.
-	constexpr int strlen(const char8_t* s, int len = 0) noexcept
+	constexpr unsigned int hex_value(char c) noexcept
 	{
-		if (!s) return 0;
-		while (*s++) {
-			++len;
-		}
-		return len;
-	}
-	// First occurrence of character in null terminated string.
-	constexpr const char8_t* strchr(const char8_t* s, char8_t c) noexcept
-	{
-		if (!s) return nullptr;
-		while (*s) {
-			if (*s == c) {
-				return s;
-			}
-			++s;
-		}
-		return nullptr;
+		return (c >= '0' && c <= '9') ? c - '0'
+			: (c >= 'a' && c <= 'f') ? c - 'a' + 10
+			: (c >= 'A' && c <= 'F') ? c - 'A' + 10
+			: -1; // 0xFFFFFFFF; use max unsigned int to indicate error
 	}
 #ifdef _DEBUG
-	static_assert(nullptr == strchr(nullptr, u8'A'));
-	static_assert(nullptr == strchr(u8"Hello", u8'X'));
-	static_assert(*strchr(u8"Hello", u8'l') == u8'l');
+	static_assert(0 == hex_value('0'));
+	static_assert(9 == hex_value('9'));
+	static_assert(10 == hex_value('a'));
+	static_assert(15 == hex_value('f'));
+	static_assert(10 == hex_value('A'));
+	static_assert(15 == hex_value('F'));
+	static_assert(-1 == hex_value('g'));
+	static_assert(-1 == hex_value('G'));
+	static_assert(-1 == hex_value(' '));
 #endif // _DEBUG
 
-	template<std::integral T>
-	constexpr T abs(T x) noexcept
-	{
-		return x < 0 ? -x : x;
-	}
-
 	class view {
-		char8_t* ptr;
-		int len;
+		std::string_view str_;
+		bool err_;
 	public:
 		constexpr view() noexcept
-			: ptr(nullptr), len(0)
+			: str_(), err_(false)
 		{}
-		constexpr view(char8_t* ptr, int len)
-			: ptr(ptr), len(len)
+		constexpr view(const char* ptr, int len)
+			: str_(ptr, len), err_(false)
 		{}
 		// null terminated string
-		constexpr view(char8_t* ptr)
-			: view(ptr, strlen(ptr))
+		constexpr view(const char* ptr)
+			: str_(ptr), err_(false)
 		{}
 		template<size_t N>
-		constexpr view(char8_t(&ptr)[N])
-			: ptr(ptr, len(N - 1))
+		constexpr view(const char(&ptr)[N])
+			: str_(ptr, N - 1), err_(false)
 		{}
 		view(const view&) noexcept = default;
 		view& operator=(const view&) noexcept = default;
@@ -90,81 +74,78 @@ namespace fms {
 
 		constexpr auto operator<=>(const view& v) const
 		{
-			return std::lexicographical_compare_three_way(begin(), end(), v.begin(), v.end());
+			return str_.compare(v.str_);
+		}
+		constexpr bool operator==(const view& v) const
+		{
+			return str_ == v.str_;
 		}
 
-		// Parse error is indicated by negative length.
+		// Not an error and not empty.
 		constexpr bool ok() const noexcept
 		{
-			return len >= 0;
+			return !err_ && !str_.empty();
 		}
-		constexpr operator bool() const noexcept
-		{
-			return len > 0;
-		}
-		// Turn ok into error. Leave error as error. 
+		// Turn into error. Leave error as error. 
 		constexpr view& error() noexcept
 		{
-			if (len > 0) {
-				len = -len;
+			if (!err_) {
+				err_ = true;
 			}
 			return *this;
 		}
 		// Reset the error.
 		constexpr view& reset() noexcept
 		{
-			if (len < 0) {
-				len = -len;
+			if (err_) {
+				err_ = false;
 			}
 			return *this;
 		}
 
+		constexpr operator bool() const noexcept
+		{
+			return !err_;
+		}
+
 		// Return the current character or 0 if parse error.
-		constexpr char8_t operator*() const noexcept
+		constexpr char operator*() const noexcept
 		{
-			return ptr && len > 0 ? *ptr : 0;
+			return !err_ && !str_.empty() ? *str_.data() : 0;
 		}
 
-		constexpr const char8_t* begin() const noexcept
+		constexpr const auto begin() const noexcept
 		{
-			return ptr;
+			return str_.begin();
 		}
-		constexpr const char8_t* end() const noexcept
+		constexpr const auto end() const noexcept
 		{
-			return ptr + std::abs(len);
-		}
-
-		constexpr char8_t* data() const noexcept
-		{
-			return ptr;
-		}
-		constexpr int size() const noexcept
-		{
-			return len;
+			return str_.end();
 		}
 
-		// Works right with error messages.
-		constexpr std::basic_string_view<char8_t> str() const noexcept
+		constexpr const char* data() const noexcept
 		{
-			return std::basic_string_view<char8_t>(ptr, abs(len));
+			return str_.data();
+		}
+		constexpr size_t size() const noexcept
+		{
+			return str_.size();
+		}
+
+		constexpr std::string_view str() const noexcept
+		{
+			return str_;
 		}
 
 		// increment by one UTF-8 codepoint
 		constexpr view& operator++() noexcept
 		{
-			int cp = utf8bytes(ptr);
-			if (cp > abs(len) || cp < 0) {
+			int cp = utf8bytes(str_.data());
+			if (cp > str_.size() || cp < 0) {
 				error();
 			}
 			else {
-				if (len > 0) {
-					ptr += cp;
-					len -= cp;
-				}
-				else if (len < 0){
-					ptr += -cp;
-					len -= -cp;
-				}
+				if (cp) str_ = str_.substr(cp);
 			}
 
 			return *this;
@@ -181,8 +162,9 @@ namespace fms {
 				error();
 				return *this;
 			}
-			while (len > 0 && n--) {
+			while (!str_.empty() && n) {
 				++(*this);
+				--n;
 			}
 			if (n != 0) {
 				error();
@@ -192,46 +174,68 @@ namespace fms {
 		}
 
 		// Consume initial null terminated str.
-		constexpr view& eat(const char8_t* str) noexcept
+		constexpr view& eat(const char* str) noexcept
 		{
 			if (!str) {
 				error();
 				return *this;
 			}
 			while (*str) {
-				if (len > 0 && *ptr == *str) {
+				if (!str_.empty() && *str_.data() == *str++) {
 					++(*this);
-					++str;
 				}
 				else {
 					error();
 					break;
 				}
 			}
-			if (!*str) {
+			if (*str) {
 				error();
 			}
 			return *this;
 		}
-		// Eat initial whitespace characters: space, tab, newline, carriage return.
-		constexpr view& trim() noexcept
+		constexpr bool starts_with(const char* str) const noexcept
 		{
-			static constexpr char8_t whitespace[] = u8" \t\n\r";
-			
-			while (len > 0 && strchr(whitespace, *ptr)) {
-				++ptr;
-				--len;
-			}
+			return str && str_.starts_with(str);
+		}
+		// Eat initial whitespace characters: space, tab, newline, carriage return.
+		constexpr view& trim(const char* whitespace = " \t\n\r") noexcept
+		{
+			str_ = str_.substr(str_.find_first_not_of(whitespace));
 	
 			return *this;
 		}
+		// Return the next 4 hex digits as an unsigned int or -1 if parse error.
+		constexpr unsigned int read_hex4()
+		{
+			unsigned int value = 0;
+			for (size_t i = 0; i < 4; ++i) {
+				if (!ok()) return static_cast<unsigned int>(-1);
+				int v = hex_value(operator*());
+				if (v == -1) {
+					error();
+					return static_cast<unsigned int>(-1);
+				}
+				operator++();
+				value = (value << 4) | v;
+			}
+			return value;
+		}
 	};
 #ifdef _DEBUG
-	static_assert(view().ok()); // empty view ok
-	static_assert(!view()); // empty view false
-	static_assert(view(u8"Hi").size() == 2);
-	constexpr auto xxx = view(u8" \t\n\rHi").trim();
-	static_assert(view(u8"Hi").str() == u8"Hi");
-	//static_assert(view(u8" Hi ").trim().str() == u8"Hi");
+	static_assert(!view().ok()); // empty view ok
+	static_assert(view()); // empty view ok
+	static_assert(!view().error()); // error view not ok)
+	static_assert(*view("") == '\0');
+	static_assert(*view("A") == 'A');
+	static_assert(*(view("A").error()) == '\0');
+	static_assert(view("Hi").size() == 2);
+	static_assert(view("Hi").str() == "Hi");
+	static_assert(view(" Hi").trim().str() == "Hi");
+	static_assert(view("0000").read_hex4() == 0);
+	static_assert(view("1234").read_hex4() == 0x1234);
+	static_assert(view("abcd").read_hex4() == 0xabcd);
+	static_assert(view("ABCD").read_hex4() == 0xABCD);
+	static_assert(view("0fFf").read_hex4() == 0x0fff);
 #endif // _DEBUG
 } // namespace fms

@@ -3,16 +3,15 @@
 #include <cstdint>
 #include <flat_set>
 #include <limits>
-#include "xlargs.h"
+#include "xltraits.h"
 
 static_assert(sizeof(std::uintptr_t) == sizeof(double), "uintptr_t and double must be the same size");
-static_assert(sizeof(void*) == sizeof(double), "void* and double must be the same size");
-
-// handle data type
-using HANDLEX = double;
-constexpr HANDLEX INVALID_HANDLEX = std::numeric_limits<HANDLEX>::quiet_NaN();
 
 namespace xll {
+
+	// handle data type
+	using HANDLEX = double;
+	constexpr HANDLEX INVALID_HANDLEX = std::numeric_limits<HANDLEX>::quiet_NaN();
 
 	constexpr auto XLL_HANDLEX = XLL_DOUBLE;
 	
@@ -40,7 +39,7 @@ namespace xll {
 
 	template<class T>
 	class handle {
-		static std::flat_set<T*> ptrs; // list of pointers to check for duplicates
+		static inline std::flat_set<T*> ptrs; // list of pointers to check for duplicates
 		// See if caller is a known handle and return pointer if so.
 		static T* lookup()
 		{
@@ -50,10 +49,6 @@ namespace xll {
 
 			return coerce.xltype == xltypeNum ? to_pointer<T>(coerce.val.num) : nullptr;
 		}
-		static OPER name(T* p)
-		{
-			return OPER(L"handle_").append(OPER(to_handle(p)));
-		}
 
 		T* p;
 	public:
@@ -61,10 +56,8 @@ namespace xll {
 		explicit handle(T* ptr) 
 			: p(ptr) 
 		{
+			delete lookup();
 			ptrs.insert(p);
-			if (T* _p = lookup()) {
-				delete p;
-			}			
 		}
 		explicit handle(HANDLEX h) : p(to_pointer<T>(h)) 
 		{
@@ -76,7 +69,15 @@ namespace xll {
 		{ 
 			return to_handle(p); 
 		}
+		// Like unique_ptr::get
 		T* get() const { return p; }
+		// Like unique_ptr::release
+		void remove()
+		{
+			delete p;
+			ptrs.erase(p);
+			p = nullptr;
+		}
 	};
 
 } // namespace xll
