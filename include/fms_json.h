@@ -584,7 +584,3 @@ namespace fms::json {
 #endif // _DEBUG
 
 } // namespace fms
-#ifdef FMS_JSON_DEFINED_ENSURE
-#undef ensure
-#undef FMS_JSON_DEFINED_ENSURE
-#endif
